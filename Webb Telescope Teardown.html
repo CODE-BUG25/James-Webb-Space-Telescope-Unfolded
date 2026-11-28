@@ -1,0 +1,1251 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Webb Telescope Teardown</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;600&family=Manrope:wght@300;400;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: deep-space stage with the 3D observatory, one text card per system (left on desktop, bottom on phones), then an opaque mission file */
+:root{
+  color-scheme:dark;
+  --bg:#06070b; --space:#1a1f2e; --panel:rgba(9,10,15,.9); --line:rgba(214,220,236,.15);
+  --fg:#f1f2f6; --dim:#a1a6b4; --silver:#cdd1db; --gold:#e3b660; --kapton:#a996d6;
+  --display:"Unbounded","Manrope",system-ui,sans-serif; --body:"Manrope",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+html{scroll-behavior:auto}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.65 var(--body);touch-action:pan-y}
+.backdrop{position:fixed;inset:0;z-index:0;background:
+  radial-gradient(ellipse 70% 55% at 64% 42%,var(--space) 0%,#0c0e16 52%,var(--bg) 100%)}
+.word{position:fixed;left:0;right:0;top:11%;z-index:0;text-align:center;font:600 clamp(80px,22vw,330px)/1 var(--display);
+  letter-spacing:.02em;color:transparent;background:linear-gradient(rgba(227,182,96,.16),rgba(227,182,96,0));
+  -webkit-background-clip:text;background-clip:text;pointer-events:none;white-space:nowrap;overflow:hidden}
+#stage{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;display:block;z-index:0}
+.bar{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding-block:18px;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px));
+  font:500 11px var(--mono);letter-spacing:.22em;text-transform:uppercase;pointer-events:none;
+  background:linear-gradient(rgba(6,7,11,.92),transparent)}
+.bar b{font-weight:500;color:var(--gold)}
+#clock{color:var(--dim);letter-spacing:.12em;font-variant-numeric:tabular-nums}
+#count{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+#meter{position:fixed;left:0;bottom:0;height:2px;width:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(0);z-index:4}
+#lines{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;z-index:1;pointer-events:none}
+#lines line{stroke:var(--silver);stroke-width:1;stroke-opacity:.8}
+#lines circle{fill:var(--gold)}
+.tag{will-change:transform;position:fixed;left:0;top:0;z-index:1;display:flex;align-items:center;gap:8px;pointer-events:none;opacity:0;white-space:nowrap;
+  font:500 10px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.tag b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);background:var(--bg);color:var(--gold);font-weight:500;letter-spacing:0}
+.tag i{font-style:normal;background:var(--panel);padding:3px 8px;border:1px solid var(--line)}
+.sub{will-change:transform;position:fixed;left:0;top:0;z-index:1;pointer-events:none;opacity:0;white-space:nowrap;font:400 10px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  background:var(--panel);border:1px solid var(--line);padding:3px 8px}
+main{position:relative;z-index:2}
+main>section{min-height:100vh;box-sizing:border-box;display:flex;align-items:center;
+  padding-block:76px;padding-left:max(6vw,env(safe-area-inset-left,0px));padding-right:max(6vw,env(safe-area-inset-right,0px))}
+.card{width:min(400px,100%);box-sizing:border-box;background:linear-gradient(150deg,rgba(27,30,42,.9),var(--panel));border:1px solid var(--line);
+  padding:30px;transform:translateZ(0);box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.no{font:500 11px var(--mono);letter-spacing:.24em;color:var(--gold);text-transform:uppercase;margin-bottom:14px}
+h1,h2,h3{margin:0 0 14px;line-height:1.1;text-wrap:balance}
+h1{font:300 clamp(30px,3.6vw,44px)/1.08 var(--display);letter-spacing:-.01em} h1 strong{display:block;font-weight:600;color:var(--gold)}
+h2{font:300 28px/1.15 var(--display);letter-spacing:-.01em}
+p{margin:0;color:var(--dim)}
+.spec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font:400 12px/1.7 var(--mono);color:var(--silver)}
+.spec b{font-weight:500;color:var(--fg)}
+.cue{margin-top:20px;font:400 11px/2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--silver)}
+ol.parts{columns:2;column-gap:20px;margin:18px 0 0;padding:14px 0 0 22px;border-top:1px solid var(--line);font:400 11px/1.9 var(--mono);color:var(--silver)}
+.btn{display:flex;justify-content:center;gap:10px;width:100%;box-sizing:border-box;margin-top:18px;background:var(--gold);color:#120e05;border:0;font:800 12px var(--body);
+  letter-spacing:.16em;text-transform:uppercase;padding:15px 20px;cursor:pointer;text-decoration:none}
+.btn:hover{background:#f0cb82}
+.more{display:flex;justify-content:space-between;width:100%;margin-top:14px;background:transparent;color:var(--fg);border:1px solid rgba(214,220,236,.36);
+  font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;padding:13px 14px;cursor:pointer}
+.more:hover{background:var(--fg);color:#0a0b0f}
+.btn:focus-visible,.more:focus-visible,#sheet button:focus-visible,#sheet input:focus-visible,#deep button:focus-visible,#deep a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#nogl{position:relative;z-index:3;margin:70px 22px 0;color:var(--silver)}
+#deploycap{position:fixed;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);transform:translateX(-50%);max-width:calc(100% - 32px);box-sizing:border-box;
+  background:var(--panel);border:1px solid var(--gold);padding:10px 16px;font:500 11px/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;text-align:center;pointer-events:none}
+#deploycap b{color:var(--gold);font-weight:500}
+/* spec sheet */
+#sheet{position:fixed;z-index:6;top:0;right:0;bottom:0;width:min(480px,100%);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  background:linear-gradient(165deg,#1a1d29,#08090d 55%);border-left:1px solid var(--line);box-shadow:-30px 0 80px rgba(0,0,0,.6);
+  padding-block:calc(env(safe-area-inset-top,0px) + 22px) calc(env(safe-area-inset-bottom,0px) + 40px);padding-left:max(26px,env(safe-area-inset-left,0px));padding-right:max(26px,env(safe-area-inset-right,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top .no{margin:0}
+#close{background:transparent;color:var(--fg);border:1px solid var(--line);font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;padding:9px 14px;cursor:pointer}
+#sheet h2{margin-top:22px}
+#sheet h3{margin:30px 0 10px;font:500 11px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+#sheet table{width:100%;border-collapse:collapse;font:400 12px/1.5 var(--mono)}
+#sheet th,#sheet td{border-top:1px solid var(--line);padding:9px 0;text-align:left;vertical-align:top;font-weight:400}
+#sheet th{color:var(--dim);width:40%;padding-right:12px}
+#sheet ul{margin:0;padding-left:18px;color:var(--dim)} #sheet li{margin-bottom:8px}
+.calc{border:1px solid var(--line);padding:16px;display:grid;gap:14px}
+.calc label{display:grid;gap:6px;font:400 12px var(--mono);color:var(--dim)}
+.calc input{width:100%;accent-color:var(--gold)}
+.calc output{display:block;font:300 34px/1.1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
+.calc small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+/* mission file */
+#deep{position:relative;z-index:3;background:var(--bg);border-top:1px solid var(--line)}
+#deep .wrap{max-width:1120px;margin:0 auto;padding-block:96px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:88px}
+#deep .head{max-width:680px}
+#deep .head h2{font-size:clamp(30px,4.4vw,52px)}
+#deep .head p{font-size:17px;max-width:62ch}
+.blk{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;border-top:1px solid var(--line);padding-top:28px}
+.blk>header .no{margin-bottom:8px}
+.blk>header h3{font:300 22px/1.2 var(--display)}
+.blk>header p{font-size:14px;margin-top:8px}
+.blk>div{min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.tile{background:var(--bg);padding:20px 18px}
+.tile span{display:block;font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.tile strong{display:block;margin-top:8px;font:300 26px/1.15 var(--display);color:var(--fg);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile small{display:block;margin-top:6px;color:var(--dim);font-size:12px}
+.note{margin-top:14px;font-size:13px}
+.note a,#deep a{color:var(--gold)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl time{font:500 12px var(--mono);color:var(--gold);font-variant-numeric:tabular-nums}
+.tl b{display:block;font-weight:600;color:var(--fg)}
+.tl span{color:var(--dim);font-size:14px}
+.ghost{margin-top:20px;background:transparent;color:var(--gold);border:1px solid var(--gold);font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;padding:12px 16px;cursor:pointer}
+.ghost:hover{background:var(--gold);color:#120e05}
+.xs{overflow-x:auto}
+.xs svg{display:block;min-width:620px;width:100%;height:auto}
+svg text{font-family:var(--mono)}
+table.cmp{width:100%;border-collapse:collapse;font:400 13px/1.5 var(--body);min-width:520px}
+table.cmp th,table.cmp td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.cmp thead th{font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+table.cmp tbody th{font-weight:400;color:var(--dim)}
+table.cmp td:nth-child(2){color:var(--gold)}
+.res{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.res li{background:var(--bg);padding:20px}
+.res time{font:500 11px var(--mono);letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+.res b{display:block;margin:6px 0 4px;font-weight:600}
+.res span{color:var(--dim);font-size:14px}
+.src{margin:0;padding-left:18px;color:var(--dim);font-size:14px;display:grid;gap:6px}
+.foot{font:400 12px var(--mono);color:var(--dim);letter-spacing:.06em}
+@media (max-width:900px){ .blk{grid-template-columns:1fr;gap:20px} .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:760px){
+  #clock{display:none}
+  #sheet{top:14%;width:100%;border-left:0;border-top:1px solid var(--line);padding-block:18px calc(env(safe-area-inset-bottom,0px) + 32px)}
+  .more{margin-top:10px;padding:10px 12px}
+  .sub{font-size:8.5px;letter-spacing:.06em;padding:2px 5px}
+  .backdrop{background:radial-gradient(ellipse 100% 48% at 50% 32%,var(--space) 0%,#0c0e16 55%,var(--bg) 100%)}
+  main>section{align-items:flex-end;padding-block:64px 18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .card{width:100%;padding:18px 20px}
+  .no{margin-bottom:6px}
+  h1{font-size:26px;margin-bottom:8px} h2{font-size:21px;margin-bottom:6px}
+  p{font-size:14px;line-height:1.55}
+  .spec{margin-top:10px;padding-top:8px;font-size:11px}
+  .cue{margin-top:8px}
+  ol.parts{margin-top:6px;padding-top:6px;line-height:1.6;font-size:10px}
+  .last p.lead{display:none}
+  .btn{margin-top:10px;padding:12px}
+  .tag{font-size:9px} .tag b{width:18px;height:18px}
+  .tiles{grid-template-columns:minmax(0,1fr)}
+  .res{grid-template-columns:minmax(0,1fr)}
+  .tl li{grid-template-columns:minmax(0,1fr);gap:4px}
+  #deep .wrap{gap:64px;padding-block:64px 90px}
+}
+@media (max-width:760px) and (max-height:720px){ .card .spec{display:none} }
+@media (prefers-reduced-motion:reduce){ #deploycap{transition:none} }
+</style>
+
+<div class="backdrop"></div>
+<div class="word" id="word" aria-hidden="true">WEBB</div>
+<canvas id="stage" aria-label="3D model of the James Webb Space Telescope that comes apart as you scroll"></canvas>
+<svg id="lines" aria-hidden="true"></svg>
+<div id="tags" aria-hidden="true"></div>
+<div id="deploycap" role="status" aria-live="polite" hidden></div>
+<aside id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden></aside>
+<div class="bar"><span><b>JWST</b> · Teardown</span><span id="clock"></span><span id="count">Assembled</span></div>
+<div id="meter"></div>
+<p id="nogl" hidden>The 3D model could not load on this device. You can still read about every part below.</p>
+
+<main>
+<section data-name="Assembled"><div class="card"><div class="no">NASA · ESA · CSA</div><h1>James Webb<strong>Space Telescope</strong></h1><p>A 6.5-metre gold mirror, a sunshield the size of a tennis court and four instruments cooled to a few degrees above absolute zero. Take it apart, one system at a time.</p><div class="spec">Launched <b>25 Dec 2021</b> · Orbit <b>Sun–Earth L2</b><br>Mission time <b id="heroClock">T+ —</b></div><button class="btn" type="button" id="deployBtn">Watch it deploy <span aria-hidden="true">▶</span></button><div class="cue">Scroll to disassemble ↓<br>Drag sideways to rotate</div></div></section>
+<section data-name="Secondary mirror"><div class="card"><div class="no">Part 01 · Optics</div><h2>Secondary mirror</h2><p>A 0.74 m convex mirror held about 7 m in front of the primary by a three-strut tripod. It bounces the light back through the centre of the big mirror.</p><div class="spec">Beryllium · gold coated · 6 actuators</div></div></section>
+<section data-name="Primary mirror"><div class="card"><div class="no">Part 02 · Optics</div><h2>Primary mirror</h2><p>Eighteen hexagonal beryllium segments, each coated in a film of gold, act together as one 6.5 m mirror. The two outer wings folded back for launch.</p><div class="spec">25.4 m² collecting area · 126 actuators</div></div></section>
+<section data-name="Aft optics"><div class="card"><div class="no">Part 03 · Optics</div><h2>Aft optics</h2><p>The black cone in the middle of the mirror holds the tertiary mirror and the fine steering mirror, which hand a steady image to the instruments.</p><div class="spec">Three-mirror anastigmat · f/20.2</div></div></section>
+<section data-name="Backplane"><div class="card"><div class="no">Part 04 · Structure</div><h2>Backplane</h2><p>A carbon-composite truss that carries the mirrors and the instrument module and holds them steady to within 38 nanometres.</p><div class="spec">Composite · titanium · Invar fittings</div></div></section>
+<section data-name="NIRCam"><div class="card"><div class="no">Part 05 · Instrument</div><h2>NIRCam</h2><p>Webb's main camera. Two identical modules image the sky in near-infrared light from 0.6 to 5 microns, and also measured the mirror alignment.</p><div class="spec">10 detectors · 2048 × 2048 pixels each</div></div></section>
+<section data-name="NIRSpec"><div class="card"><div class="no">Part 06 · Instrument</div><h2>NIRSpec</h2><p>A spectrograph with about a quarter of a million tiny shutters, so it can split the light of up to about 100 galaxies at once.</p><div class="spec">0.6–5.3 µm · built by ESA with Airbus</div></div></section>
+<section data-name="MIRI"><div class="card"><div class="no">Part 07 · Instrument</div><h2>MIRI</h2><p>The mid-infrared instrument sees from about 5 to 28 microns. Its detectors run at about 7 kelvin, cooled by a helium cryocooler.</p><div class="spec">Camera + spectrograph · 3 Si:As detectors</div></div></section>
+<section data-name="FGS / NIRISS"><div class="card"><div class="no">Part 08 · Instrument</div><h2>FGS / NIRISS</h2><p>Canada's contribution. The guider locks onto stars to keep Webb steady, and NIRISS specialises in exoplanet spectra and imaging close pairs.</p><div class="spec">0.6–5 µm · Canadian Space Agency</div></div></section>
+<section data-name="Deployable tower"><div class="card"><div class="no">Part 09 · Structure</div><h2>Deployable tower</h2><p>A telescoping column that pushed the telescope about 1.2 m away from the warm spacecraft, leaving room for the sunshield layers.</p><div class="spec">Extended 29 Dec 2021 · day 4</div></div></section>
+<section data-name="Sunshield"><div class="card"><div class="no">Part 10 · Thermal</div><h2>Sunshield</h2><p>Five layers of coated Kapton, each thinner than a hair. The Sun side receives about 200 kW of sunlight; about 23 mW reaches the cold side.</p><div class="spec">21.2 × 14.2 m · 318 K temperature drop</div></div></section>
+<section data-name="Spacecraft bus"><div class="card"><div class="no">Part 11 · Spacecraft</div><h2>Spacecraft bus</h2><p>The warm side of Webb. It holds the computer, data recorder, reaction wheels, thrusters, propellant and the MIRI cryocooler compressor.</p><div class="spec">About 300 K · 58.9 GB recorder</div></div></section>
+<section data-name="Solar array"><div class="card"><div class="no">Part 12 · Power</div><h2>Solar array</h2><p>Five hinged panels, about 5.9 m long, always facing the Sun. It deployed about half an hour after launch.</p><div class="spec">About 2 kW · 22–35 V bus</div></div></section>
+<section data-name="High-gain antenna"><div class="card"><div class="no">Part 13 · Communications</div><h2>High-gain antenna</h2><p>A gimbaled dish that sends science data to NASA's Deep Space Network at 28 megabits per second, from 1.5 million km away.</p><div class="spec">Ka-band science · S-band commands</div></div></section>
+<section data-name="Exploded view"><div class="card last"><div class="no">Exploded view</div><h2>Every system, laid out.</h2><p class="lead">From the gold mirror to the warm spacecraft bus, 13 systems had to work after one launch and 344 single-point failures.</p><ol class="parts"><li>Secondary mirror</li><li>Primary mirror</li><li>Aft optics</li><li>Backplane</li><li>NIRCam</li><li>NIRSpec</li><li>MIRI</li><li>FGS / NIRISS</li><li>Deployable tower</li><li>Sunshield</li><li>Spacecraft bus</li><li>Solar array</li><li>High-gain antenna</li></ol><button class="btn" type="button" id="toDeep">Open the mission file <span aria-hidden="true">↓</span></button></div></section>
+</main>
+
+<article id="deep" aria-labelledby="deepTitle">
+<div class="wrap">
+  <header class="head"><div class="no">Mission file</div><h2 id="deepTitle">Webb, in operation</h2><p>The live clocks, the 29-day deployment, what each instrument can see, how light travels through the telescope and how Webb compares with Hubble.</p></header>
+
+  <div class="blk">
+    <header><div class="no">Live</div><h3>Mission clocks</h3><p>Counted in your browser from published mission dates. Updates every second.</p></header>
+    <div>
+      <div class="tiles">
+        <div class="tile"><span>Since launch</span><strong id="tLaunch">—</strong><small>25 Dec 2021, 12:20 UTC</small></div>
+        <div class="tile"><span>In orbit at L2</span><strong id="tL2">—</strong><small>Insertion burn 24 Jan 2022</small></div>
+        <div class="tile"><span>Doing science</span><strong id="tSci">—</strong><small>First images 12 Jul 2022</small></div>
+        <div class="tile"><span>Distance from Earth</span><strong>≈ 1.5 M km</strong><small>About 4× the Moon's distance</small></div>
+        <div class="tile"><span>One-way light time</span><strong>≈ 5 s</strong><small>Each command takes this long to arrive</small></div>
+        <div class="tile"><span>Halo orbits completed</span><strong id="tLaps">—</strong><small>Estimate, one lap ≈ 6 months</small></div>
+      </div>
+      <p class="note">Live temperatures and position come from NASA's tracker: <a href="https://science.nasa.gov/mission/webb/" target="_blank" rel="noopener">NASA Webb mission page</a>.</p>
+    </div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Sequence</div><h3>Unfolding in space</h3><p>Every step had to work the first time. Dates in UTC.</p></header>
+    <div>
+      <ol class="tl">
+        <li><time>25 Dec 2021</time><div><b>Launch</b><span>Ariane 5 flight VA256 lifts off from Kourou, French Guiana, at 12:20 UTC.</span></div></li>
+        <li><time>25 Dec</time><div><b>Solar array deploys</b><span>About 30 minutes after launch, right after separation from the rocket.</span></div></li>
+        <li><time>26 Dec</time><div><b>First course correction · antenna</b><span>The first mid-course burn, then the gimbaled high-gain antenna is released.</span></div></li>
+        <li><time>28 Dec</time><div><b>Pallets lower</b><span>Forward and aft sunshield pallets swing down from the telescope.</span></div></li>
+        <li><time>29 Dec</time><div><b>Tower extends</b><span>The deployable tower lifts the telescope about 1.2 m from the bus.</span></div></li>
+        <li><time>30 Dec</time><div><b>Momentum flap</b><span>The aft trim flap opens and the sunshield covers are released.</span></div></li>
+        <li><time>31 Dec</time><div><b>Mid-booms</b><span>Both telescoping booms extend, pulling the folded layers out sideways.</span></div></li>
+        <li><time>3–4 Jan 2022</time><div><b>Layers tensioned</b><span>All five membranes are pulled tight and separated.</span></div></li>
+        <li><time>5 Jan</time><div><b>Secondary mirror</b><span>The tripod swings out and latches about 7 m in front of the primary.</span></div></li>
+        <li><time>7–8 Jan</time><div><b>Mirror wings</b><span>Port wing, then starboard wing. Webb is fully deployed.</span></div></li>
+        <li><time>24 Jan</time><div><b>Arrival at L2</b><span>A five-minute burn places Webb in its halo orbit.</span></div></li>
+        <li><time>11 Mar</time><div><b>Fine phasing done</b><span>The 18 segments now work as one optical surface.</span></div></li>
+        <li><time>12 Jul 2022</time><div><b>First images</b><span>Science operations begin.</span></div></li>
+      </ol>
+      <button class="ghost" type="button" id="replay2">Replay the deployment in 3D</button>
+    </div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Spectrum</div><h3>What each instrument sees</h3><p>Wavelength in microns, on a log scale. Webb starts where Hubble's red end stops.</p></header>
+    <div class="xs"><svg id="wave" viewBox="0 0 720 330" role="img" aria-label="Wavelength coverage: Hubble 0.1 to 2.5 microns; NIRCam 0.6 to 5; NIRSpec 0.6 to 5.3; NIRISS 0.6 to 5; FGS 0.6 to 5; MIRI 4.9 to 28 microns"></svg></div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Optics</div><h3>The path of light</h3><p>Four reflections before the instruments. Schematic, not to scale.</p></header>
+    <div class="xs"><svg id="path" viewBox="0 0 720 300" role="img" aria-label="Light reflects from the primary mirror to the secondary, back through the primary's central hole to the tertiary mirror, then the fine steering mirror, then the instruments"></svg></div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Compare</div><h3>Webb and Hubble</h3><p>Webb is not a replacement. It sees redder, colder light.</p></header>
+    <div class="xs"><table class="cmp">
+      <thead><tr><th></th><th>Webb</th><th>Hubble</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Primary mirror</th><td>6.5 m, 18 segments</td><td>2.4 m, single mirror</td></tr>
+        <tr><th scope="row">Collecting area</th><td>25.4 m²</td><td>About 4.5 m²</td></tr>
+        <tr><th scope="row">Wavelengths</th><td>0.6–28 µm</td><td>0.1–2.5 µm</td></tr>
+        <tr><th scope="row">Orbit</th><td>Sun–Earth L2, ≈ 1.5 million km</td><td>Low Earth orbit, ≈ 540 km</td></tr>
+        <tr><th scope="row">Mirror temperature</th><td>Below 50 K</td><td>About room temperature</td></tr>
+        <tr><th scope="row">Launch mass</th><td>About 6,200 kg</td><td>About 11,000 kg</td></tr>
+        <tr><th scope="row">Launch</th><td>2021 · Ariane 5</td><td>1990 · Space Shuttle Discovery</td></tr>
+        <tr><th scope="row">Serviced by astronauts</th><td>No</td><td>Yes, five missions</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Results</div><h3>Selected firsts</h3><p>A few milestones from the first years of science.</p></header>
+    <div><ul class="res">
+      <li><time>Jul 2022</time><b>Webb's First Deep Field</b><span>Galaxy cluster SMACS 0723, the deepest sharp infrared image of the universe at the time.</span></li>
+      <li><time>Aug 2022</time><b>CO₂ on an exoplanet</b><span>First clear detection of carbon dioxide in a planet's atmosphere outside the solar system, WASP-39 b.</span></li>
+      <li><time>Oct 2022</time><b>Pillars of Creation</b><span>NIRCam's view of the star-forming columns in the Eagle Nebula.</span></li>
+      <li><time>May 2024</time><b>JADES-GS-z14-0</b><span>Confirmed at redshift 14.32, the most distant galaxy known at the time.</span></li>
+    </ul></div>
+  </div>
+
+  <div class="blk">
+    <header><div class="no">Sources</div><h3>Where the numbers come from</h3></header>
+    <div><ul class="src">
+      <li><a href="https://science.nasa.gov/mission/webb/" target="_blank" rel="noopener">NASA Science, Webb mission pages</a></li>
+      <li><a href="https://jwst-docs.stsci.edu/jwst-observatory-hardware/jwst-observatory-overview" target="_blank" rel="noopener">STScI, JWST User Documentation</a></li>
+      <li><a href="https://science.nasa.gov/blogs/webb/2021/12/24/key-milestones-after-liftoff" target="_blank" rel="noopener">NASA Webb blog, deployment milestones</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/James_Webb_Space_Telescope_sunshield" target="_blank" rel="noopener">Wikipedia, JWST sunshield</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Spacecraft_bus_(James_Webb_Space_Telescope)" target="_blank" rel="noopener">Wikipedia, JWST spacecraft bus</a></li>
+    </ul>
+    <p class="foot" style="margin-top:28px">The 3D model is a hand-built approximation for explanation, not an engineering drawing.</p></div>
+  </div>
+</div>
+</article>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const sections = [...document.querySelectorAll('main > section')];
+const LAST = sections.length - 1;
+const deep = $('deep');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let target = 0, cur = 0, tops = [], maxY = 1, shown = '', inDeep = false;
+
+function measure(){
+  tops = sections.map(s => s.offsetTop);
+  maxY = Math.max(1, tops[LAST]);
+}
+function readScroll(){
+  const y = Math.max(0, Math.min(scrollY, maxY));
+  let i = 0;
+  while (i < LAST - 1 && y >= tops[i+1]) i++;
+  target = Math.min(LAST, i + Math.max(0, Math.min(1, (y - tops[i]) / Math.max(1, tops[i+1] - tops[i]))));
+  inDeep = scrollY >= deep.offsetTop - 2;
+  const n = Math.round(target);
+  const text = inDeep ? 'Mission file' : (n === 0 || n === LAST ? sections[n].dataset.name : String(n).padStart(2,'0') + ' / ' + (LAST-1));
+  if (text !== shown) $('count').textContent = shown = text;
+  $('meter').style.transform = 'scaleX(' + (target / LAST) + ')';
+  $('word').style.opacity = Math.max(0, 1 - target*1.4);
+}
+addEventListener('scroll', readScroll, {passive:true});
+addEventListener('resize', () => { measure(); readScroll(); });
+measure(); readScroll();
+
+/* ---------- smooth wheel scrolling ---------- */
+let goalY = 0, glideY = 0, gliding = false, glideT = 0;
+const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+function glide(now){
+  const dt = Math.min(.05, (now - glideT)/1000); glideT = now;
+  glideY += (goalY - glideY) * (1 - Math.exp(-dt*9));
+  if (Math.abs(goalY - glideY) < .4){ glideY = goalY; gliding = false; }
+  scrollTo(0, glideY);
+  if (gliding) requestAnimationFrame(glide);
+}
+function glideTo(y){
+  if (calm){ scrollTo(0, y); return; }
+  if (!gliding){ glideY = scrollY; }
+  goalY = Math.max(0, Math.min(maxScroll(), y));
+  if (!gliding){ gliding = true; glideT = performance.now(); requestAnimationFrame(glide); }
+}
+addEventListener('wheel', e => {
+  if (calm || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  if (e.target.closest && e.target.closest('#sheet, .xs')) return;
+  e.preventDefault();
+  const d = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1);
+  glideTo((gliding ? goalY : scrollY) + d);
+}, {passive:false});
+['keydown','touchstart','pointerdown'].forEach(n => addEventListener(n, () => { gliding = false; }, {passive:true}));
+
+/* ---------- live mission clocks ---------- */
+const LAUNCH = Date.UTC(2021,11,25,12,20), L2 = Date.UTC(2022,0,24,19,0), SCI = Date.UTC(2022,6,12,14,30);
+const pad = n => String(n).padStart(2,'0');
+function span(ms){ const s = Math.floor(ms/1000), d = Math.floor(s/86400); return {d, h:Math.floor(s%86400/3600), m:Math.floor(s%3600/60), s:s%60}; }
+function tick(){
+  const now = Date.now(), a = span(now - LAUNCH);
+  const clock = 'T+ ' + a.d.toLocaleString('en-US') + 'd ' + pad(a.h) + ':' + pad(a.m) + ':' + pad(a.s);
+  $('clock').textContent = clock; $('heroClock').textContent = clock;
+  $('tLaunch').textContent = a.d.toLocaleString('en-US') + ' d ' + pad(a.h) + ':' + pad(a.m) + ':' + pad(a.s);
+  const b = span(now - L2), c = span(now - SCI);
+  $('tL2').textContent = b.d.toLocaleString('en-US') + ' days';
+  $('tSci').textContent = (c.d/365.25).toFixed(2) + ' years';
+  $('tLaps').textContent = '≈ ' + Math.floor((now - L2)/86400000/182.6);
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- wavelength chart, drawn to a log scale ---------- */
+(function(){
+  const svg = $('wave'), NS = 'http://www.w3.org/2000/svg';
+  const L = 110, R = 700, lo = Math.log10(0.1), hi = Math.log10(30);
+  const X = w => L + (Math.log10(w) - lo)/(hi - lo)*(R - L);
+  const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; svg.append(e); return e; };
+  el('rect', {x:X(.38), y:20, width:X(.75)-X(.38), height:262, fill:'#cdd1db', 'fill-opacity':.07});
+  el('text', {x:(X(.38)+X(.75))/2, y:14, 'text-anchor':'middle', 'font-size':10, fill:'#a1a6b4'}, 'visible');
+  [.1,.3,1,3,10,30].forEach(w => {
+    el('line', {x1:X(w), x2:X(w), y1:20, y2:282, stroke:'#d6dcec', 'stroke-opacity':.14});
+    el('text', {x:X(w), y:302, 'text-anchor':'middle', 'font-size':11, fill:'#a1a6b4'}, String(w));
+  });
+  el('text', {x:R, y:324, 'text-anchor':'end', 'font-size':10, fill:'#a1a6b4'}, 'microns (µm)');
+  [['Hubble',.1,2.5,'#7f8696'],['NIRCam',.6,5,'#e3b660'],['NIRSpec',.6,5.3,'#e3b660'],['NIRISS',.6,5,'#e3b660'],['FGS',.6,5,'#c79a4c'],['MIRI',4.9,28,'#a996d6']]
+  .forEach(([n,a,b,c],i) => {
+    const y = 34 + i*42;
+    el('text', {x:0, y:y+14, 'font-size':12, fill:'#f1f2f6'}, n);
+    el('rect', {x:X(a), y, width:X(b)-X(a), height:20, rx:2, fill:c, 'fill-opacity':n === 'Hubble' ? .55 : .9});
+    el('text', {x:X(b)+8, y:y+14, 'font-size':10, fill:'#a1a6b4'}, a + '–' + b);
+  });
+})();
+
+/* ---------- light path schematic ---------- */
+(function(){
+  const svg = $('path');
+  svg.innerHTML =
+  '<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e3b660"/></marker></defs>' +
+  '<g fill="none" stroke-linecap="round">' +
+  '<path d="M18 40H560M18 260H560" stroke="#e3b660" stroke-opacity=".5" stroke-dasharray="4 6"/>' +
+  '<text x="18" y="30" fill="#a1a6b4" font-size="11" stroke="none">starlight</text>' +
+  '<path d="M560 22Q520 150 560 278" stroke="#e3b660" stroke-width="7"/>' +
+  '<path d="M560 40L180 138M560 260L180 162" stroke="#e3b660" stroke-opacity=".75"/>' +
+  '<path d="M170 128Q160 150 170 172" stroke="#e3b660" stroke-width="6"/>' +
+  '<path d="M178 150H612" stroke="#e3b660" stroke-opacity=".9" marker-end="url(#ar)"/>' +
+  '<rect x="616" y="128" width="40" height="44" stroke="#cdd1db" stroke-opacity=".5" fill="#11131b"/>' +
+  '<path d="M636 150V214" stroke="#e3b660" stroke-opacity=".9" marker-end="url(#ar)"/>' +
+  '<rect x="590" y="220" width="104" height="54" stroke="#a996d6" fill="#11131b"/>' +
+  '</g>' +
+  '<g font-size="11" fill="#f1f2f6">' +
+  '<text x="576" y="18">Primary · 6.5 m</text><text x="128" y="118">Secondary · 0.74 m</text>' +
+  '<text x="604" y="118" text-anchor="middle">Aft optics</text><text x="664" y="146" fill="#a1a6b4">tertiary +</text><text x="664" y="160" fill="#a1a6b4">steering</text>' +
+  '<text x="642" y="243" text-anchor="middle">Instruments</text><text x="642" y="260" text-anchor="middle" fill="#a1a6b4">NIRCam · NIRSpec</text><text x="642" y="272" text-anchor="middle" fill="#a1a6b4" font-size="10">MIRI · NIRISS · FGS</text>' +
+  '<text x="380" y="140" fill="#a1a6b4" text-anchor="middle">≈ 7 m</text>' +
+  '</g>';
+})();
+
+/* ---------- spec sheets ---------- */
+const SPECS = [null,
+ {rows:[['Diameter','0.74 m'],['Shape','Convex'],['Material','Beryllium, gold coated'],['Distance from primary','About 7 m'],['Actuators','6, in a hexapod'],['Support','Three-strut tripod (SMSS)'],['Deployed','5 Jan 2022, day 11']],
+  link:'Light converging from the primary hits the secondary, which sends it back through the central hole of the primary into the aft optics.',
+  tips:['The tripod was folded down for launch and swung into place, then latched.','The vertical strut is why Webb star images carry two small horizontal spikes, on top of the six from the hexagonal segments.','Its actuators adjust tip, tilt, piston and focus for the whole telescope.']},
+ {rows:[['Aperture','6.5 m'],['Segments','18 hexagons (A, B and C types)'],['Segment size','1.32 m flat to flat'],['Segment mass','About 20 kg each (mirror alone)'],['Material','Beryllium'],['Coating','Gold, about 100 nm; about 48 g in total'],['Collecting area','25.4 m²'],['Actuators','7 per segment, 126 in all'],['Operating temperature','Below 50 K'],['Wings deployed','7 and 8 Jan 2022']],
+  link:'Each segment rides on six positioning actuators plus a seventh that adjusts its curvature. The backplane holds all 18.',
+  tips:['Gold reflects infrared light very well, which is why the mirror is gold.','Beryllium is light, stiff and keeps its shape at cryogenic temperatures.','The outer columns of three segments folded back so the mirror fit inside the Ariane 5 fairing.','After alignment the segments behave as one mirror, matched to within nanometres.'], calc:'res'},
+ {rows:[['Contains','Tertiary mirror and fine steering mirror'],['Optical design','Three-mirror anastigmat'],['Telescope focal length','131.4 m'],['Focal ratio','f/20.2'],['Baffle','Black cone that blocks stray light'],['Location','Centre of the primary mirror']],
+  link:'Light from the secondary enters through the primary\'s central hole. The tertiary mirror corrects the remaining aberrations, and the fine steering mirror keeps the image still on the instruments.',
+  tips:['The fine steering mirror makes small, rapid corrections using guide-star data from the FGS.','The baffle keeps sky light from reaching the instruments directly.']},
+ {rows:[['Structure','Graphite-composite truss'],['Fittings','Titanium and Invar'],['Carries','More than 2,400 kg of hardware'],['Stability','Within 38 nm'],['Sections','Centre plus two folding wings'],['Operating temperature','Below 50 K']],
+  link:'All 18 segments, the secondary tripod and the instrument module attach to the backplane. A support fixture connects it to the deployable tower.',
+  tips:['The composite was tuned to barely change size between room temperature and about 40 K.','38 nanometres is roughly 1/2,000 of the width of a human hair.']},
+ {rows:[['Wavelength','0.6–5.0 µm'],['Channels','Short wave 0.6–2.3 µm and long wave 2.4–5.0 µm, used at the same time'],['Modules','2 identical, A and B'],['Detectors','10 HgCdTe arrays, 2048 × 2048'],['Field of view','2.2′ × 2.2′ per module'],['Pixel scale','0.031″ short wave · 0.063″ long wave'],['Other roles','Coronagraphy, wavefront sensing'],['Built by','University of Arizona and Lockheed Martin']],
+  link:'Light from the telescope reaches NIRCam\'s pick-off mirrors. A dichroic splits it into the two channels.',
+  tips:['NIRCam took most of Webb\'s famous deep-field images.','It measured the mirror alignment during commissioning.','The two modules are redundant.']},
+ {rows:[['Wavelength','0.6–5.3 µm'],['Microshutters','About 250,000, in 4 arrays of 365 × 171'],['Shutter size','About 100 × 200 µm'],['Targets at once','Up to about 100'],['Modes','Multi-object, integral field (3″ × 3″), fixed slit'],['Resolving power','About 100, 1,000 and 2,700'],['Detectors','2 HgCdTe, 2048 × 2048'],['Built by','ESA with Airbus; shutters and detectors from NASA Goddard']],
+  link:'The microshutter array sits at the telescope focus. Open shutters pass light from chosen targets to the gratings and detectors.',
+  tips:['Each shutter opens or closes individually.','The optical bench is silicon carbide, which keeps its shape when cold.','Spectra reveal what objects are made of, their temperature and their motion.']},
+ {rows:[['Wavelength','About 5–28 µm'],['Operating temperature','About 7 K (−266 °C)'],['Detectors','3 Si:As arrays, 1024 × 1024'],['Modes','Imaging, low- and medium-resolution spectroscopy, coronagraphy'],['Cooling','Helium cryocooler, compressor in the bus'],['Built by','European consortium with NASA JPL']],
+  link:'Cold helium gas flows from the compressor in the bus, up lines along the tower, to MIRI\'s cold head.',
+  tips:['Mid-infrared detectors must be colder than the rest of the telescope, so the sunshield alone is not enough.','MIRI sees warm dust, forming stars and molecules in planet atmospheres.']},
+ {rows:[['Built by','Canadian Space Agency, with Honeywell'],['FGS wavelength','0.6–5.0 µm'],['Guiding','Holds the target steady to about a milliarcsecond'],['NIRISS wavelength','0.6–5.0 µm'],['NIRISS modes','Exoplanet transit spectroscopy, aperture masking interferometry, slitless spectroscopy, imaging'],['Detectors','HgCdTe, 2048 × 2048']],
+  link:'The FGS reports guide-star positions to the attitude control system and the fine steering mirror.',
+  tips:['Webb cannot take sharp images without the FGS.','Aperture masking turns Webb into an interferometer for very close pairs of objects.']},
+ {rows:[['Name','Deployable Tower Assembly'],['Extension','About 1.2 m'],['Deployed','29 Dec 2021'],['Purpose','Separates the cold telescope from the warm bus'],['Carries','Cables and cryocooler lines']],
+  link:'The bottom of the tower is on the bus. The top supports the telescope through the backplane support fixture.',
+  tips:['The gap gives the sunshield layers room to spread.','It limits heat and vibration from the bus reaching the optics.']},
+ {rows:[['Size','About 21.2 × 14.2 m'],['Layers','5'],['Material','Kapton E polyimide'],['Thickness','Layer 1: 0.05 mm · layers 2–5: 0.025 mm'],['Coatings','100 nm aluminium both sides; 50 nm doped silicon on the Sun side of layers 1 and 2'],['Heat','About 200 kW in, about 23 mW through'],['Temperature drop','About 318 K'],['Booms','2 telescoping mid-booms, 6 spreader bars'],['Tensioned','3–4 Jan 2022'],['Pointing range','Pitch +5° to −45°']],
+  link:'The forward and aft pallets carried the folded layers. The mid-booms pulled them sideways and cables tensioned each layer.',
+  tips:['Heat radiates out through the gaps between layers, so each layer is colder than the one below.','The purple tint on the Sun-facing layers comes from the doped silicon coating.','The aft momentum flap balances the push of sunlight, saving fuel.']},
+ {rows:[['Structure','Graphite composite, about 350 kg'],['Length','About 3.5 m without solar array'],['Temperature','About 300 K'],['Attitude control','6 reaction wheels, gyroscopes, star trackers'],['Propulsion','4 bipropellant SCAT thrusters, 8 monopropellant MRE-1'],['Recorder','58.9 GB solid-state'],['Also holds','MIRI cryocooler compressor'],['Built by','Northrop Grumman']],
+  link:'Power, commands and data run from the bus up the tower to the telescope. The bus sits on the Sun side.',
+  tips:['Electronics on the warm side run at normal temperatures.','Thrusters keep Webb in its halo orbit around L2.','An accurate launch saved enough propellant for well beyond a 10-year science mission.']},
+ {rows:[['Panels','5'],['Length','About 5.9 m'],['Mounting','Tail-dragger, angled 20° toward the sunshield'],['Power','About 2 kW'],['Bus voltage','About 22–35 V'],['Deployed','About 30 minutes after launch']],
+  link:'Four redundant regulators condition the array power for the bus.',
+  tips:['It deployed automatically because Webb needed power right away.','The array always faces the Sun.']},
+ {rows:[['Science band','Ka-band, about 25.9 GHz'],['Data rate','28 Mbps'],['Commands','S-band'],['Ground stations','NASA Deep Space Network: Goldstone, Madrid, Canberra'],['Mounting','Gimbaled, on a boom below the bus'],['Deployed','26 Dec 2021']],
+  link:'Data from the recorder is sent through the dish to whichever Deep Space Network site can see Webb.',
+  tips:['A gimbal keeps the dish on Earth while Webb turns to new targets.','Webb downlinks during scheduled contacts every day.'], calc:'link'}
+];
+const sheet = $('sheet');
+let opener = null;
+function closeSheet(){ sheet.hidden = true; if (opener) opener.focus({preventScroll:true}); }
+function openSheet(k, from){
+  const d = SPECS[k], name = sections[k].dataset.name; opener = from;
+  let html = '<div class="top"><div class="no">Part ' + String(k).padStart(2,'0') + ' · Spec sheet</div><button id="close" type="button">Close</button></div>' +
+    '<h2 id="sheetTitle">' + name + '</h2><p>' + sections[k].querySelector('p').textContent + '</p>' +
+    '<h3>Key specifications</h3><table>' + d.rows.map(r => '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('') + '</table>' +
+    '<h3>How it connects</h3><p>' + d.link + '</p>';
+  const range = (id,label,min,max,st,val) => '<label for="' + id + '"><span>' + label + ': <b id="' + id + 'v"></b></span><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + st + '" value="' + val + '"></label>';
+  if (d.calc === 'res') html += '<h3>Sharpness calculator</h3><div class="calc">' + range('lam','Wavelength (µm)',0.6,28,0.1,2) + '<div><output id="result"></output><small id="cmp"></small><small>Diffraction limit, 1.22 λ / D</small></div></div>';
+  if (d.calc === 'link') html += '<h3>Downlink calculator</h3><div class="calc">' + range('hrs','Contact time per day (hours)',1,12,0.5,8) + '<div><output id="result"></output><small id="cmp"></small><small>Raw capacity at 28 Mbps, before overhead</small></div></div>';
+  html += '<h3>Engineering notes</h3><ul>' + d.tips.map(t => '<li>' + t + '</li>').join('') + '</ul>';
+  sheet.innerHTML = html; sheet.hidden = false; sheet.scrollTop = 0;
+  $('close').addEventListener('click', closeSheet);
+  const calc = () => {
+    sheet.querySelectorAll('input[type=range]').forEach(i => $(i.id + 'v').textContent = i.value);
+    if (d.calc === 'res'){
+      const l = +$('lam').value * 1e-6, a = r => (1.22*l/r*206265);
+      $('result').textContent = a(6.5).toFixed(3) + '″';
+      $('cmp').textContent = +$('lam').value <= 2.5 ? 'Hubble at this wavelength: ' + a(2.4).toFixed(3) + '″' : 'Hubble cannot observe at this wavelength';
+    }
+    if (d.calc === 'link'){
+      const gb = 28e6 * $('hrs').value * 3600 / 8 / 1e9;
+      $('result').textContent = gb.toFixed(1) + ' GB / day';
+      $('cmp').textContent = 'Empties the 58.9 GB recorder in ' + (58.9/12.6).toFixed(1) + ' hours of contact';
+    }
+  };
+  if (d.calc){ sheet.querySelectorAll('input').forEach(i => i.addEventListener('input', calc)); calc(); }
+  $('close').focus({preventScroll:true});
+}
+sections.forEach((sec,k) => {
+  if (!SPECS[k]) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'more';
+  b.innerHTML = '<span>Full spec sheet</span><span aria-hidden="true">→</span>';
+  b.addEventListener('click', () => openSheet(k, b));
+  sec.querySelector('.card').append(b);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+addEventListener('scroll', () => { if (!sheet.hidden && opener && Math.abs(target - sections.indexOf(opener.closest('section'))) > .6) closeSheet(); }, {passive:true});
+$('toDeep').addEventListener('click', () => glideTo(deep.offsetTop));
+
+/* ---------- deployment replay ---------- */
+const STAGES = [ // key, start, end, caption
+  ['solar',.0,.07,'Day 0 · Solar array deploys'], ['hga',.07,.13,'Day 1 · High-gain antenna released'],
+  ['pallet',.13,.25,'Day 3 · Sunshield pallets lower'], ['tower',.25,.35,'Day 4 · Tower extends 1.2 m'],
+  ['flap',.35,.41,'Day 5 · Momentum flap opens'], ['boom',.41,.54,'Day 6 · Mid-booms pull the layers out'],
+  ['tension',.54,.66,'Days 9–10 · Five layers tensioned'], ['sec',.66,.78,'Day 11 · Secondary mirror swings out'],
+  ['wingP',.78,.89,'Day 13 · Port mirror wing'], ['wingS',.89,1,'Day 14 · Starboard wing · fully deployed']];
+const deploy = {playing:false, t:1, start:0};
+function playDeploy(){
+  if (calm){ return; }
+  const go = () => { deploy.playing = true; deploy.t = 0; deploy.start = performance.now(); $('deploycap').hidden = false; };
+  if (scrollY > 4){ glideTo(0); setTimeout(go, 900); } else go();
+}
+$('deployBtn').addEventListener('click', playDeploy);
+$('replay2').addEventListener('click', playDeploy);
+if (calm){ $('deployBtn').hidden = true; $('replay2').hidden = true; }
+
+function fail(){ $('nogl').hidden = false; }
+const fontsReady = document.fonts && document.fonts.load
+  ? Promise.all([document.fonts.load('500 40px "IBM Plex Mono"')]).catch(()=>{}) : Promise.resolve();
+Promise.race([fontsReady, new Promise(r => setTimeout(r, 1200))]).then(() => {
+  try { build(); } catch (e) { console.error(e); fail(); }
+});
+
+function build(){
+if (!window.THREE) return fail();
+const T = THREE, V3 = T.Vector3, YAX = new V3(0,1,0), ZAX = new V3(0,0,1);
+const canvas = $('stage');
+const small = innerWidth <= 760;
+const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+let dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+renderer.setPixelRatio(dpr);
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(32, 1, .5, 1600);
+const col = h => new T.Color(h).convertSRGBToLinear();
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* ---------- reflections and lights ---------- */
+(function(){
+  const env = new T.Scene();
+  env.background = new T.Color(.012,.013,.02);
+  [[0,40,6,34,22,3.0],[-34,6,14,8,44,4.2],[34,2,-6,5,44,3],[8,6,40,26,14,.9],[-10,-6,-36,40,6,2],[0,-40,0,40,40,.25],[22,22,24,6,6,6],[30,-10,20,10,10,1.6]]
+  .forEach(([x,y,z,w,h,k]) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({color:new T.Color(k,k*.99,k*1.04), side:T.DoubleSide}));
+    m.position.set(x,y,z); m.lookAt(0,0,0); env.add(m);
+  });
+  const pm = new T.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(env, .03).texture;
+  pm.dispose();
+})();
+scene.add(new T.HemisphereLight(0xdfe4ff, 0x0a0a10, .25));
+const key = new T.DirectionalLight(0xffffff, 1.3);
+key.castShadow = true;
+key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+Object.assign(key.shadow.camera, {left:-24, right:24, top:24, bottom:-24, near:1, far:200});
+key.shadow.bias = -.0005; key.shadow.normalBias = .04;
+scene.add(key); scene.add(key.target);
+const rim = new T.DirectionalLight(0xcdd8ff, .9); rim.position.set(-30,12,-26); scene.add(rim);
+const sun = new T.DirectionalLight(0xfff0d6, 1.0); sun.position.set(-8,-40,10); scene.add(sun);
+
+/* ---------- textures ---------- */
+function canvasOf(w,h,draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+function tex(c, color=true){ const t = new T.CanvasTexture(c); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+const brushed = tex(canvasOf(512,512,(x,w,h)=>{
+  x.fillStyle = '#c4c4c4'; x.fillRect(0,0,w,h);
+  for (let i=0;i<2600;i++){ const v = 150 + rnd()*105|0; x.fillStyle = `rgba(${v},${v},${v},.5)`; x.fillRect(rnd()*w - 100, rnd()*h, 60 + rnd()*300, 1); }
+}), false);
+const grain = tex(canvasOf(256,256,(x,w,h)=>{
+  for (let i=0;i<w;i+=2) for (let j=0;j<h;j+=2){ const v = 175 + rnd()*80|0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(i,j,2,2); }
+}), false);
+grain.repeat.set(3,3);
+const crinkle = tex(canvasOf(512,512,(x,w,h)=>{
+  x.fillStyle = '#808080'; x.fillRect(0,0,w,h);
+  for (let i=0;i<1600;i++){
+    x.strokeStyle = rnd() > .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; x.lineWidth = 1 + rnd()*3;
+    let a = rnd()*w, b = rnd()*h; x.beginPath(); x.moveTo(a,b);
+    for (let k=0;k<4;k++){ a += (rnd()-.5)*60; b += (rnd()-.5)*60; x.lineTo(a,b); } x.stroke();
+  }
+}), false);
+const isogrid = tex(canvasOf(512,512,(x,w,h)=>{
+  x.fillStyle = '#5d6168'; x.fillRect(0,0,w,h);
+  x.strokeStyle = '#a3a8b0'; x.lineWidth = 7;
+  const s = 64, hh = s*Math.sqrt(3)/2;
+  for (let r=-2;r<12;r++) for (let c=-2;c<12;c++){
+    const ox = c*s + (r%2 ? s/2 : 0), oy = r*hh;
+    x.beginPath(); x.moveTo(ox,oy); x.lineTo(ox+s,oy); x.lineTo(ox+s/2,oy+hh); x.closePath(); x.stroke();
+  }
+}));
+isogrid.repeat.set(.7,.7); isogrid.offset.set(.5,.5);
+const cells = tex(canvasOf(512,1024,(x,w,h)=>{
+  x.fillStyle = '#0b0f1c'; x.fillRect(0,0,w,h);
+  const cw = 64, ch = 40;
+  for (let i=0;i<w/cw;i++) for (let j=0;j<h/ch;j++){
+    const v = 22 + rnd()*14|0;
+    x.fillStyle = `rgb(${v},${v+8},${v+38})`; x.fillRect(i*cw+3, j*ch+3, cw-6, ch-6);
+    x.fillStyle = 'rgba(190,196,210,.5)'; for (let k=1;k<6;k++) x.fillRect(i*cw+3, j*ch+3 + k*(ch-6)/6, cw-6, 1);
+  }
+  x.fillStyle = '#c9a55c'; x.fillRect(0,0,w,4); x.fillRect(0,h-4,w,4);
+}));
+const radiator = tex(canvasOf(256,256,(x,w,h)=>{
+  x.fillStyle = '#dcdee3'; x.fillRect(0,0,w,h);
+  x.strokeStyle = 'rgba(80,86,98,.5)'; x.lineWidth = 2;
+  for (let i=0;i<=w;i+=32){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,h); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(w,i); x.stroke(); }
+}));
+const msa = tex(canvasOf(512,512,(x,w,h)=>{
+  x.fillStyle = '#16181f'; x.fillRect(0,0,w,h);
+  for (let q=0;q<4;q++){ const ox = (q%2)*256 + 12, oy = (q>>1)*256 + 12;
+    for (let i=0;i<58;i++) for (let j=0;j<29;j++){ const o = rnd() < .04; x.fillStyle = o ? '#e3b660' : (rnd() > .5 ? '#3a3f4c' : '#2c303a'); x.fillRect(ox + i*4, oy + j*8, 3, 7); } }
+}));
+
+/* ---------- materials ---------- */
+const cache = new Map();
+const std = (color, metalness, roughness, extra={}) => {
+  const k = [color, metalness, roughness, ...Object.entries(extra).map(([n,v]) => n + ':' + (v && v.uuid ? v.uuid : v))].join('|');
+  if (!cache.has(k)) cache.set(k, new T.MeshStandardMaterial(Object.assign({color:col(color), metalness, roughness}, extra)));
+  return cache.get(k);
+};
+const goldMirror = new T.MeshPhysicalMaterial({color:col(0xf3c56f), metalness:1, roughness:.13, envMapIntensity:1.25});
+const goldFoil = std(0xd3a24f, 1, .34, {bumpMap:crinkle, bumpScale:.02, roughnessMap:crinkle});
+const silverFoil = std(0xd7dae2, 1, .28, {bumpMap:crinkle, bumpScale:.02});
+const blackMLI = std(0x1a1b21, .35, .62, {bumpMap:crinkle, bumpScale:.015});
+const composite = std(0x1b1c22, .4, .5, {roughnessMap:grain});
+const beryl = std(0x8f949b, .95, .36, {roughnessMap:brushed});
+const berylBack = std(0x9a9ea6, .9, .42, {map:isogrid});
+const titanium = std(0xa9adb5, 1, .3);
+const chrome = std(0xe6e8ec, 1, .14);
+const steel = std(0xc4c8ce, 1, .3, {roughnessMap:brushed});
+const gunmetal = std(0x4d5159, .95, .38, {roughnessMap:brushed});
+const rubber = std(0x08090b, 0, .9);
+const white = std(0xe8e9ec, 0, .5);
+const radiatorM = std(0xffffff, .2, .45, {map:radiator});
+const ceramic = std(0xa29f9a, .08, .55);
+const baffle = std(0x0b0c0f, .1, .85, {side:T.DoubleSide});
+const cellM = new T.MeshPhysicalMaterial({map:cells, metalness:.35, roughness:.22, clearcoat:.8});
+const msaM = std(0xffffff, .3, .4, {map:msa});
+const glow = std(0xffffff, 0, .4, {emissive:col(0x9fd0ff), emissiveIntensity:.8});
+cells.repeat.set(1,1); radiator.repeat.set(1,1); msa.repeat.set(1,1);
+
+/* ---------- geometry helpers ---------- */
+function add(p, geo, m, x=0, y=0, z=0){ const o = new T.Mesh(geo, m); o.position.set(x,y,z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; }
+function grp(p, x=0, y=0, z=0){ const g = new T.Group(); g.position.set(x,y,z); p.add(g); return g; }
+const cyl = (p,r,h,m,x,y,z,s=32) => add(p, new T.CylinderGeometry(r,r,h,s), m, x,y,z);
+const box = (p,w,h,d,m,x,y,z) => add(p, new T.BoxGeometry(w,h,d), m, x,y,z);
+function rbox(p,w,h,d,m,x,y,z,r=.06){
+  const b = Math.min(.03, h*.25, w*.2, d*.2), a = w/2 - b, c = d/2 - b, q = Math.max(.005, Math.min(r, a*.8, c*.8));
+  const s = new T.Shape();
+  s.moveTo(-a+q,-c); s.lineTo(a-q,-c); s.quadraticCurveTo(a,-c,a,-c+q); s.lineTo(a,c-q); s.quadraticCurveTo(a,c,a-q,c);
+  s.lineTo(-a+q,c); s.quadraticCurveTo(-a,c,-a,c-q); s.lineTo(-a,-c+q); s.quadraticCurveTo(-a,-c,-a+q,-c);
+  const g = new T.ExtrudeGeometry(s, {depth:Math.max(.001,h-2*b), bevelEnabled:true, bevelThickness:b, bevelSize:b, bevelSegments:2, curveSegments:4});
+  g.rotateX(-Math.PI/2); g.translate(0, -(h/2 - b), 0);
+  return add(p, g, m, x,y,z);
+}
+function lathe(p, pts, m, seg=64){
+  const v = []; pts.forEach((a,i) => { v.push(new T.Vector2(a[0],a[1])); if (i && i < pts.length-1) v.push(new T.Vector2(a[0],a[1])); });
+  return add(p, new T.LatheGeometry(v, seg), m);
+}
+function rod(p, a, b, r, m, seg=10){
+  const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), L = d.length();
+  const o = add(p, new T.CylinderGeometry(r,r,L,seg), m);
+  o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(YAX, d.normalize()); return o;
+}
+function beam(p, a, b, w, m){
+  const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), L = d.length();
+  const o = add(p, new T.BoxGeometry(w, L, w), m);
+  o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(YAX, d.normalize()); return o;
+}
+function tube(p, points, r, m, n=40){
+  const c = new T.CatmullRomCurve3(points.map(a => new V3(...a)));
+  return add(p, new T.TubeGeometry(c, n, r, 8, false), m);
+}
+function hexShape(r){ const s = new T.Shape(); for (let k=0;k<6;k++){ const a = k*Math.PI/3; k ? s.lineTo(r*Math.cos(a), r*Math.sin(a)) : s.moveTo(r, 0); } s.closePath(); return s; }
+const anchor = (p,x,y,z) => grp(p,x,y,z);
+
+/* ================= OPTICAL TELESCOPE ELEMENT ================= */
+const ote = grp(scene, .8, 0, 0);
+const MC = 4.25, F = 7.8;            // mirror centre height, primary focal length
+const sag = (u,v) => (u*u + v*v)/(4*F);
+
+/* ---------- primary mirror ---------- */
+const primary = grp(ote, 0, MC, 0); primary.rotation.y = Math.PI/2;   // local +z = world +x (boresight)
+primary.userData.floaters = [];
+const HINGE = 1.715;
+const wingL = grp(primary, -HINGE, 0, sag(HINGE,0)), wingR = grp(primary, HINGE, 0, sag(HINGE,0));
+const goldGeo = new T.ExtrudeGeometry(hexShape(.728), {depth:.02, bevelEnabled:true, bevelThickness:.008, bevelSize:.008, bevelSegments:1});
+goldGeo.translate(0,0,-.036);
+const backGeo = new T.ExtrudeGeometry(hexShape(.715), {depth:.12, bevelEnabled:true, bevelThickness:.01, bevelSize:.01, bevelSegments:1});
+backGeo.translate(0,0,-.2);
+const segCenters = [];
+[[-2,[0,1.32,-1.32]],[-1,[.66,-.66,1.98,-1.98]],[0,[1.32,-1.32,2.64,-2.64]],[1,[.66,-.66,1.98,-1.98]],[2,[0,1.32,-1.32]]]
+  .forEach(([c,vs]) => vs.forEach(v => segCenters.push([c*1.143, v, c])));
+segCenters.forEach(([u,v,c], n) => {
+  const parent = c === -2 ? wingL : c === 2 ? wingR : primary;
+  const P = new V3(u, v, sag(u,v)).sub(parent === primary ? new V3() : parent.position);
+  const nrm = new V3(-u/(2*F), -v/(2*F), 1).normalize();
+  const s = grp(parent); s.position.copy(P); s.quaternion.setFromUnitVectors(ZAX, nrm);
+  add(s, goldGeo, goldMirror);
+  add(s, backGeo, [berylBack, beryl]);
+  /* hexapod: three bipods to a delta frame, plus the curvature actuator */
+  const D = [];
+  for (let k=0;k<3;k++){
+    const a = k*Math.PI*2/3 + Math.PI/6, b = a + Math.PI/3;
+    D.push([Math.cos(b)*.3, Math.sin(b)*.3, -.44]);
+    [-.22,.22].forEach(o => rod(s, [Math.cos(a+o)*.48, Math.sin(a+o)*.48, -.2], [Math.cos(b)*.3, Math.sin(b)*.3, -.44], .018, titanium, 6));
+  }
+  for (let k=0;k<3;k++) rod(s, D[k], D[(k+1)%3], .025, gunmetal, 6);
+  cyl(s, .07, .2, gunmetal, 0,0,-.3, 12).rotation.x = Math.PI/2;
+  for (let k=0;k<6;k++){ const a = k*Math.PI/3; rod(s, [0,0,-.22], [Math.cos(a)*.55, Math.sin(a)*.55, -.21], .012, steel, 5); }
+  primary.userData.floaters.push({o:s, home:s.position.clone(), dir:nrm.clone(), lift:.28 + (Math.abs(c) === 2 ? .2 : Math.hypot(u,v) > 2 ? .1 : 0), t:0});
+});
+
+/* ---------- backplane ---------- */
+const backplane = grp(ote, 0, MC, 0); backplane.rotation.y = Math.PI/2;
+const bwL = grp(backplane, -HINGE, 0, sag(HINGE,0)), bwR = grp(backplane, HINGE, 0, sag(HINGE,0));
+const hexV = k => [Math.cos(k*Math.PI/3)*.76, Math.sin(k*Math.PI/3)*.76];
+segCenters.forEach(([u,v,c]) => {
+  const parent = c === -2 ? bwL : c === 2 ? bwR : backplane;
+  const o = parent === backplane ? [0,0,0] : [parent.position.x, 0, parent.position.z];
+  const z1 = sag(u,v) - .5 - o[2], z2 = z1 - .45, U = u - o[0];
+  for (let k=0;k<6;k++){
+    const [a,b] = hexV(k), [e,f] = hexV(k+1);
+    beam(parent, [U+a, v+b, z1], [U+e, v+f, z1], .07, composite);
+    if (k % 2 === 0){ rod(parent, [U+a, v+b, z1], [U+a*.5, v+b*.5, z2], .03, composite, 6); add(parent, new T.BoxGeometry(.1,.1,.1), titanium, U+a, v+b, z1); }
+  }
+  beam(parent, [U-.38, v, z2], [U+.38, v, z2], .06, composite);
+});
+/* deep central truss and support fixture */
+[-1.1, 1.1].forEach(u => { beam(backplane, [u,-3.3,-1.15], [u,3.3,-1.15], .14, composite); });
+for (let v=-3;v<=3;v+=1.2){ beam(backplane, [-1.1,v,-1.15], [1.1,v,-1.15], .1, composite); rod(backplane, [-1.1,v,-1.15], [1.1,v+1.2>3.3?3.3:v+1.2,-1.15], .035, composite, 6); }
+rod(backplane, [-1.1,-3.3,-1.15], [0,-3.5,-2.1], .06, composite); rod(backplane, [1.1,-3.3,-1.15], [0,-3.5,-2.1], .06, composite);
+rod(backplane, [0,-1.6,-1.15], [0,-3.5,-2.1], .06, composite);
+add(backplane, new T.BoxGeometry(.4,.25,.4), titanium, 0,-3.5,-2.1);
+[[-HINGE,-1.2],[-HINGE,1.2],[HINGE,-1.2],[HINGE,1.2]].forEach(([u,v]) => { const h = cyl(backplane, .09, .3, titanium, u, v, -.55, 14); });
+
+/* ---------- aft optics subsystem ---------- */
+const aos = grp(ote, 0, MC, 0);
+(function(){
+  const g = grp(aos); g.rotation.z = -Math.PI/2;      // lathe axis y → world +x
+  lathe(g, [[.46,0],[.46,.08],[.42,.08],[.35,1.1],[.38,1.15],[.31,1.15],[.27,.12],[.0,.12]], baffle);
+  lathe(g, [[.47,-.02],[.47,.06]], gunmetal);
+  const t = add(g, new T.CircleGeometry(.2,40), goldMirror, .06,.16,0); t.rotation.x = -Math.PI/2 + .3;
+  const f = add(g, new T.CircleGeometry(.1,32), goldMirror, -.12,.3,.05); f.rotation.x = -Math.PI/2 - .25;
+  cyl(g, .12, .06, gunmetal, -.12,.26,.05, 16);
+  for (let k=0;k<4;k++){ const a = k*Math.PI/2 + .4; rod(g, [Math.cos(a)*.44,.04,Math.sin(a)*.44], [Math.cos(a)*.44,-.6,Math.sin(a)*.44], .03, composite, 6); }
+})();
+
+/* ---------- secondary mirror support structure ---------- */
+const PIV = new V3(.35, 2.63, 0);
+const smssPivot = grp(ote, PIV.x, PIV.y, 0);
+const smss = grp(smssPivot, -PIV.x, -PIV.y, 0);
+const SM = new V3(7.2, MC, 0);
+(function(){
+  const g = grp(smss, SM.x, SM.y, 0);
+  const m = add(g, new T.SphereGeometry(3.2, 48, 6, 0, Math.PI*2, 0, Math.asin(.37/3.2)), goldMirror, 3.2 - .05, 0, 0);
+  m.rotation.z = Math.PI/2;    // convex cap, vertex facing the primary (−x)
+  const c = grp(g); c.rotation.z = Math.PI/2;
+  lathe(c, [[.4,.02],[.42,.06],[.42,-.12],[.3,-.2],[.0,-.2]], gunmetal);
+  for (let k=0;k<6;k++){ const a = k*Math.PI/3; rod(g, [.2, Math.cos(a)*.3, Math.sin(a)*.3], [.52, Math.cos(a+.5)*.2, Math.sin(a+.5)*.2], .02, titanium, 6); }
+  rbox(g, .22, .5, .5, blackMLI, .64, 0, 0, .08).rotation.z = Math.PI/2;
+})();
+const upper = rod(smss, [.25, MC+3.2, 0], [SM.x+.6, MC+.26, 0], .055, composite, 12);
+[1,-1].forEach(s => {
+  rod(smss, [.35, 2.63, s*2.8], [SM.x+.6, MC-.18, s*.24], .06, composite, 12);
+  cyl(smss, .12, .3, titanium, .35, 2.63, s*2.8, 14).rotation.x = Math.PI/2;
+});
+cyl(smss, .1, .2, titanium, .25, MC+3.2, 0, 14);
+
+/* ---------- integrated science instrument module ---------- */
+const isim = grp(ote, -1.9, 2.9, 0);
+(function(){
+  const X = .95, Y = 1.0, Z = 1.1;
+  const c = [[-X,-Y,-Z],[X,-Y,-Z],[X,-Y,Z],[-X,-Y,Z],[-X,Y,-Z],[X,Y,-Z],[X,Y,Z],[-X,Y,Z]];
+  [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => beam(isim, c[a], c[b], .08, composite));
+  [[0,5],[3,6],[0,7],[1,6]].forEach(([a,b]) => rod(isim, c[a], c[b], .03, composite, 6));
+  c.forEach(p => add(isim, new T.BoxGeometry(.13,.13,.13), titanium, ...p));
+  box(isim, 1.9, .05, 2.2, blackMLI, 0, -Y, 0);
+  /* ISIM radiators facing deep space */
+  for (let k=0;k<3;k++){ const r = box(isim, .04, 1.6, .62, radiatorM, -X-.22, .15, -.72 + k*.72); r.rotation.z = .12; }
+  [-.72,0,.72].forEach(z => rod(isim, [-X, .9, z], [-X-.24, .9, z], .025, titanium, 6));
+  /* harness */
+  tube(isim, [[X,-Y,.9],[X+.3,-Y-.3,.6],[X+.4,-Y-.6,.2]], .05, goldFoil, 20);
+})();
+function module(x, z){ const g = grp(isim, x, -.95, z); isim.userData.mods = (isim.userData.mods || []); return g; }
+const nircam = module(.45, .55), nirspec = module(-.45, .55), miri = module(.45, -.55), fgs = module(-.45, -.55);
+(function(){
+  /* NIRCam: twin modules */
+  [-.2,.2].forEach(dz => {
+    rbox(nircam, .36, .95, .38, goldFoil, 0, .5, dz, .05);
+    rbox(nircam, .3, .2, .32, blackMLI, 0, 1.06, dz, .04);
+    const p = cyl(nircam, .07, .25, gunmetal, .18, .78, dz, 16); p.rotation.z = Math.PI/2;
+    add(nircam, new T.CircleGeometry(.06,20), goldMirror, .31, .78, dz).rotation.y = Math.PI/2;
+  });
+  box(nircam, .5, .05, .82, titanium, 0, .03, 0);
+  /* NIRSpec: SiC bench, microshutter array, grating wheel */
+  rbox(nirspec, .78, .7, .82, ceramic, 0, .37, 0, .06);
+  rbox(nirspec, .5, .06, .5, gunmetal, .05, .74, 0, .03);
+  const m = add(nirspec, new T.PlaneGeometry(.44,.44), msaM, .05, .775, 0); m.rotation.x = -Math.PI/2;
+  const w = cyl(nirspec, .26, .05, steel, -.2, .6, .42, 40); w.rotation.x = Math.PI/2;
+  for (let k=0;k<6;k++){ const a = k*Math.PI/3; add(nirspec, new T.BoxGeometry(.07,.07,.02), goldMirror, -.2 + Math.cos(a)*.17, .6 + Math.sin(a)*.17, .45); }
+  rbox(nirspec, .3, .3, .3, goldFoil, .22, .9, -.2, .04);
+  /* MIRI: black body, gold cold head, cryocooler line */
+  rbox(miri, .72, .82, .78, blackMLI, 0, .43, 0, .06);
+  rbox(miri, .5, .12, .5, goldFoil, 0, .9, 0, .04);
+  for (let k=0;k<5;k++) box(miri, .04, .3, .6, silverFoil, -.22 + k*.11, 1.11, 0);
+  tube(miri, [[.36,.3,.2],[.55,.0,.3],[.6,-.4,.2],[.6,-.9,0]], .03, goldFoil, 24);
+  const fw = cyl(miri, .2, .04, steel, .38, .55, -.2, 32); fw.rotation.z = Math.PI/2;
+  /* FGS / NIRISS */
+  rbox(fgs, .74, .45, .78, gunmetal, 0, .25, 0, .06);
+  rbox(fgs, .6, .45, .6, blackMLI, 0, .7, 0, .05);
+  add(fgs, new T.PlaneGeometry(.3,.3), goldFoil, 0, .935, 0).rotation.x = -Math.PI/2;
+  const pw = cyl(fgs, .18, .04, steel, -.38, .5, .1, 32); pw.rotation.z = Math.PI/2;
+  rbox(fgs, .2, .2, .3, white, .3, 1.0, .15, .03);
+})();
+isim.userData.floaters = [[nircam,5],[nirspec,6],[miri,7],[fgs,8]].map(([o,k]) => ({o, home:o.position.clone(), dir:YAX, lift:2.1, k, t:0}));
+
+/* ================= DEPLOYABLE TOWER ================= */
+const tower = grp(scene, -.9, 0, 0);
+cyl(tower, .24, 1.6, goldFoil, 0, -.35, 0, 32);
+cyl(tower, .3, .1, titanium, 0, -1.1, 0, 32);
+cyl(tower, .27, .08, titanium, 0, .45, 0, 32);
+const towerInner = grp(tower, 0, 0, 0);
+cyl(towerInner, .18, 2.2, blackMLI, 0, .8, 0, 28);
+cyl(towerInner, .3, .1, titanium, 0, 1.9, 0, 28);
+for (let k=0;k<3;k++){ const a = k*Math.PI*2/3; rod(towerInner, [Math.cos(a)*.18, 1.85, Math.sin(a)*.18], [Math.cos(a)*.7, 1.95, Math.sin(a)*.7], .04, composite, 6); }
+tube(tower, [[.26,-1.1,.1],[.3,-.3,.12],[.3,.4,.1]], .03, goldFoil, 16);
+tube(towerInner, [[.2,.3,.1],[.2,1.2,.12],[.22,1.85,.1]], .03, goldFoil, 16);
+
+/* ================= SUNSHIELD ================= */
+const shield = grp(scene, 0, 0, 0);
+const layersG = grp(shield);
+const OUT = [[10.6,2.3],[0,7.1],[-10.6,2.3],[-10.6,-2.3],[0,-7.1],[10.6,-2.3]];
+function outline(scale){
+  const pts = [];
+  for (let e=0;e<6;e++){
+    const [ax,az] = OUT[e], [bx,bz] = OUT[(e+1)%6], len = Math.hypot(bx-ax, bz-az), N = 26;
+    let nx = -(bz-az)/len, nz = (bx-ax)/len; const mx = (ax+bx)/2, mz = (az+bz)/2;
+    if (nx*-mx + nz*-mz < 0){ nx = -nx; nz = -nz; }
+    const sg = Math.min(.6, len*.045);
+    for (let i=0;i<N;i++){ const t = i/N, w = Math.sin(Math.PI*t)*sg; pts.push([(ax + (bx-ax)*t + nx*w)*scale, (az + (bz-az)*t + nz*w)*scale]); }
+  }
+  return pts;
+}
+const fan = (i, r) => -i*(.1 + .025*r);
+function membrane(i, scale){
+  const pts = outline(scale), M = 16, pos = [], uv = [], idx = [];
+  pos.push(0, fan(i,0), 0); uv.push(0,0);
+  for (let j=1;j<=M;j++){ const t = j/M;
+    pts.forEach(([x,z]) => { const X = x*t, Z = z*t, r = Math.hypot(X,Z);
+      pos.push(X, fan(i,r) + Math.sin(X*1.7 + i)*Math.cos(Z*1.3)*.025*t, Z); uv.push(X/3, Z/3); }); }
+  const N = pts.length;
+  for (let k=0;k<N;k++) idx.push(0, 1 + k, 1 + (k+1)%N);
+  for (let j=1;j<M;j++) for (let k=0;k<N;k++){
+    const a = 1 + (j-1)*N + k, b = 1 + (j-1)*N + (k+1)%N, c = 1 + j*N + k, d = 1 + j*N + (k+1)%N;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv,2));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (g.attributes.normal.getY(0) < 0){ for (let q=0;q<idx.length;q+=3){ const t = idx[q+1]; idx[q+1] = idx[q+2]; idx[q+2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+  const down = g.clone(); const di = idx.slice(); for (let q=0;q<di.length;q+=3){ const t = di[q+1]; di[q+1] = di[q+2]; di[q+2] = t; }
+  down.setIndex(di); down.computeVertexNormals(); down.translate(0,-.006,0);
+  return {up:g, down, pts};
+}
+const kTop = std(0xd9dbe3, 1, .2, {bumpMap:crinkle, bumpScale:.035});
+const kSun = std(0xa489cf, .85, .28, {bumpMap:crinkle, bumpScale:.035});
+const rimM = std(0xb9bcc6, 1, .3);
+const layers = [];
+for (let i=0;i<5;i++){                      // i = 0 is layer 5 (coldest, top); i = 4 is layer 1 (faces the Sun)
+  const L = grp(layersG), sc = .94 + i*.015, m = membrane(i, sc);
+  add(L, m.up, kTop); add(L, m.down, i >= 3 ? kSun : kTop).castShadow = false;
+  const rimPts = m.pts.map(([x,z]) => [x, fan(i, Math.hypot(x,z)), z]); rimPts.push(rimPts[0]);
+  const c = new T.CatmullRomCurve3(rimPts.map(a => new V3(...a)), true);
+  add(L, new T.TubeGeometry(c, 320, .025, 5, true), rimM).castShadow = false;
+  layers.push(L);
+}
+/* spreader bars at the six corners */
+const spreaders = [];
+OUT.forEach(([x,z]) => {
+  const r = Math.hypot(x,z), Lh = -fan(4, r) + .1, s = grp(shield, x*.985, .05, z*.985);
+  const g = new T.CylinderGeometry(.045,.045,Lh,8); g.translate(0,-Lh/2,0); add(s, g, composite);
+  for (let i=0;i<5;i++) add(s, new T.BoxGeometry(.14,.05,.14), titanium, 0, fan(i,r) - .05, 0);
+  spreaders.push({s, Lh});
+});
+/* mid-booms, pallets, momentum flap */
+const lower = grp(shield);
+[1,-1].forEach(s => {
+  [[.6,2.6,.1],[2.6,4.8,.075],[4.8,7.0,.055]].forEach(([a,b,r]) => rod(lower, [0,-.66 + a*.02,s*a], [0,-.66 + b*.02,s*b], r, b > 5 ? steel : composite, 12));
+  add(lower, new T.BoxGeometry(.3,.3,.4), titanium, 0,-.66, s*.6);
+});
+function pallet(x){
+  const p = grp(shield, x, -1.35, 0);
+  box(p, 1.1, .08, 4.4, composite, 0, -.2, 0); box(p, 1.1, .08, 4.4, composite, 0, .2, 0);
+  for (let k=-2;k<=2;k++){ beam(p, [-.5,-.2,k*1.05], [.5,.2,k*1.05+.5], .06, composite); beam(p, [.5,-.2,k*1.05], [-.5,.2,k*1.05+.5], .06, composite); }
+  rbox(p, .9, .3, 3.6, silverFoil, 0, 0, 0, .05);
+  return p;
+}
+const palF = pallet(9.6), palA = pallet(-9.6);
+const flap = grp(shield, -10.6, -.05, 0);
+(function(){
+  const s = new T.Shape(); s.moveTo(0,-1.7); s.lineTo(-1.4,-1.1); s.lineTo(-1.4,1.1); s.lineTo(0,1.7); s.closePath();
+  const g = new T.ShapeGeometry(s); g.rotateX(Math.PI/2);
+  add(flap, g, std(0xcfd2da,1,.25,{side:T.DoubleSide, bumpMap:crinkle, bumpScale:.03}));
+  rod(flap, [0,0,-1.7], [-1.4,0,-1.1], .03, composite, 6); rod(flap, [0,0,1.7], [-1.4,0,1.1], .03, composite, 6); rod(flap, [-1.4,0,-1.1], [-1.4,0,1.1], .03, composite, 6);
+})();
+flap.rotation.z = -.45;
+
+/* ================= SPACECRAFT BUS ================= */
+const bus = grp(scene, -.4, -1.75, 0);
+bus.userData.floaters = [];
+(function(){
+  rbox(bus, 3.2, 1.2, 2.6, blackMLI, 0, 0, 0, .1);
+  [1,-1].forEach(s => {
+    const r = add(bus, new T.PlaneGeometry(2.8, .9), radiatorM, 0, 0, s*1.305); if (s < 0) r.rotation.y = Math.PI;
+    const sh = grp(bus, 0, -.1, s*1.35); sh.rotation.x = s*-.25;
+    box(sh, 3.0, .03, 2.0, silverFoil, 0, 0, s*1.0);
+    rod(sh, [-1.4,0,0], [-1.4,0,s*2], .025, composite, 6); rod(sh, [1.4,0,0], [1.4,0,s*2], .025, composite, 6);
+  });
+  /* tower interface ring */
+  cyl(bus, .5, .1, titanium, -.5, .65, 0, 32);
+  /* star trackers */
+  [[1.15,.75,.8,.5],[1.15,.75,.25,-.4]].forEach(([x,y,z,t]) => {
+    const g = grp(bus, x, y, z); g.rotation.set(t, 0, -.5);
+    cyl(g, .13, .26, gunmetal, 0, 0, 0, 20); lathe(g, [[.12,.13],[.24,.5],[.22,.5],[.1,.14]], baffle, 24);
+  });
+  /* thruster pods */
+  [[1.5,1.2],[1.5,-1.2],[-1.5,1.2],[-1.5,-1.2]].forEach(([x,z]) => {
+    box(bus, .26, .18, .26, gunmetal, x, -.62, z);
+    [-.06,.06].forEach(o => { const c = add(bus, new T.ConeGeometry(.05,.12,12,1,true), chrome, x+o, -.77, z); c.rotation.x = Math.PI; });
+  });
+  /* internals that lift out when the bus is in focus */
+  const lift = (o, l) => bus.userData.floaters.push({o, home:o.position.clone(), dir:YAX, lift:l, t:(rnd()-.5)*.2});
+  for (let k=0;k<6;k++){
+    const a = k*Math.PI/3, g = grp(bus, -.75 + Math.cos(a)*.55, -.15, Math.sin(a)*.55);
+    cyl(g, .19, .1, gunmetal, 0, 0, 0, 28); const rw = grp(g); cyl(rw, .15, .11, steel, 0,0,0, 28); box(rw, .3, .115, .03, chrome, 0,0,0);
+    g.userData.wheel = rw; lift(g, 1.7 + k*.06);
+  }
+  [.6,-.6].forEach(z => { const g = grp(bus, .55, -.05, z); add(g, new T.SphereGeometry(.34, 32, 20), titanium); ring(g, .345, .02); lift(g, 1.45); });
+  function ring(g, r, t){ const o = add(g, new T.TorusGeometry(r, t, 8, 48), gunmetal); o.rotation.x = Math.PI/2; }
+  [.85,-.85].forEach(z => { const g = grp(bus, 1.25, -.1, z); cyl(g, .12, .45, steel, 0,0,0, 20); add(g, new T.SphereGeometry(.12,16,10), steel, 0,.22,0); add(g, new T.SphereGeometry(.12,16,10), steel, 0,-.22,0); lift(g, 1.25); });
+  const rec = grp(bus, 1.2, -.1, 0); rbox(rec, .5, .26, .5, gunmetal, 0,0,0, .04); add(rec, new T.BoxGeometry(.06,.04,.02), glow, .2,.14,.2); for (let k=0;k<5;k++) box(rec, .44, .02, .03, steel, 0, .14, -.18 + k*.09); lift(rec, 1.9);
+  const cc = grp(bus, -.2, -.1, .9); rbox(cc, .55, .4, .4, white, 0,0,0, .05); for (let k=0;k<6;k++) box(cc, .02, .34, .44, steel, -.22 + k*.09, 0, 0); tube(cc, [[0,.2,0],[.1,.6,-.1],[-.3,.9,-.6]], .03, goldFoil, 16); lift(cc, 1.55);
+})();
+/* solar array */
+const solar = grp(bus, -1.6, -.45, 0);
+solar.rotation.z = .16;
+(function(){
+  for (let k=0;k<5;k++){
+    const x = -.15 - k*1.18 - .59;
+    const top = rbox(solar, 1.12, .05, 1.7, composite, x, 0, 0, .03);
+    const c = add(solar, new T.PlaneGeometry(1.06, 1.64), cellM, x, -.028, 0); c.rotation.x = Math.PI/2;
+    box(solar, .06, .07, .2, titanium, x + .59, 0, .6); box(solar, .06, .07, .2, titanium, x + .59, 0, -.6);
+  }
+  rod(solar, [0,0,-.5], [0,0,.5], .06, titanium, 12);
+  beam(solar, [0,0,0], [-.2,0,0], .12, titanium);
+})();
+/* high-gain antenna */
+const hga = grp(bus, 1.0, -.6, .7);
+(function(){
+  rod(hga, [0,0,0], [0,-.55,0], .05, composite, 10);
+  cyl(hga, .1, .12, gunmetal, 0, -.6, 0, 16);
+  const gim = grp(hga, 0, -.68, 0); gim.rotation.z = -.35;
+  const t = add(gim, new T.TorusGeometry(.12,.025,8,24), titanium); t.rotation.y = Math.PI/2;
+  const dish = grp(gim, 0, -.3, 0);
+  const pts = []; for (let i=0;i<=12;i++){ const r = i/12*.3; pts.push(new T.Vector2(r, r*r/(4*.18))); }
+  const d = add(dish, new T.LatheGeometry(pts, 48), std(0xeceef1, .05, .45, {side:T.DoubleSide})); d.rotation.x = Math.PI;
+  for (let k=0;k<3;k++){ const a = k*Math.PI*2/3; rod(dish, [Math.cos(a)*.27,-.12,Math.sin(a)*.27], [0,-.3,0], .008, steel, 4); }
+  cyl(dish, .035, .06, gunmetal, 0, -.3, 0, 12);
+  hga.userData.gim = gim;
+})();
+
+/* ---------- starfield ---------- */
+(function(){
+  const N = small ? 900 : 1800, p = [], c = [];
+  for (let i=0;i<N;i++){
+    const u = rnd()*2-1, a = rnd()*Math.PI*2, r = 600 + rnd()*200, s = Math.sqrt(1-u*u);
+    p.push(Math.cos(a)*s*r, u*r, Math.sin(a)*s*r);
+    const b = .35 + rnd()*.65, w = rnd(); c.push(b*(w > .8 ? 1 : .85), b*.9, b*(w < .2 ? .8 : 1));
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p,3)); g.setAttribute('color', new T.Float32BufferAttribute(c,3));
+  scene.add(new T.Points(g, new T.PointsMaterial({size:1.6, sizeAttenuation:false, vertexColors:true, transparent:true, opacity:.85, depthWrite:false})));
+})();
+
+/* ---------- anchors for labels ---------- */
+const A = {
+  sec: anchor(smss, SM.x, SM.y + .6, 0), pri: anchor(primary, 0, 3.4, .4), aos: anchor(aos, 1.2, .45, 0), bp: anchor(backplane, 0, 3.4, -1.15),
+  nircam: anchor(nircam, 0, 1.2, 0), nirspec: anchor(nirspec, 0, 1.0, 0), miri: anchor(miri, 0, 1.3, 0), fgs: anchor(fgs, 0, 1.1, 0),
+  tower: anchor(towerInner, 0, 2.0, 0), shield: anchor(layers[0], -5, 0, 4.2), bus: anchor(bus, 0, .7, 0), solar: anchor(solar, -3, .1, .8), hga: anchor(hga, 0, -1.1, 0)
+};
+
+/* ---------- merge meshes that move together ---------- */
+(function(){
+  const floaters = [...primary.userData.floaters, ...isim.userData.floaters, ...bus.userData.floaters].map(f => f.o);
+  const wheels = bus.userData.floaters.filter(f => f.o.userData.wheel).map(f => f.o.userData.wheel);
+  const roots = [ote, primary, wingL, wingR, backplane, bwL, bwR, aos, smssPivot, smss, isim, tower, towerInner, shield, layersG, lower, palF, palA, flap, bus, solar, hga, hga.userData.gim,
+    ...layers, ...spreaders.map(s => s.s), ...floaters, ...wheels, ...Object.values(A)];
+  const live = new Set(roots);
+  const keepAlive = new Set([upper]);
+  roots.forEach(root => {
+    root.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), bins = new Map();
+    (function walk(o){ o.children.forEach(c => {
+      if (live.has(c)) return;
+      if (c.isMesh && !keepAlive.has(c) && !Array.isArray(c.material) && !c.material.transparent && c.geometry.attributes.uv && c.geometry.attributes.normal){
+        const k = c.material.uuid + c.castShadow;
+        if (!bins.has(k)) bins.set(k, []);
+        bins.get(k).push(c);
+      }
+      walk(c);
+    }); })(root);
+    bins.forEach(list => {
+      if (list.length < 2) return;
+      const geos = list.map(c => { const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)); return g; });
+      const out = new T.BufferGeometry();
+      [['position',3],['normal',3],['uv',2]].forEach(([name,size]) => {
+        const data = new Float32Array(geos.reduce((n,g) => n + g.attributes[name].count*size, 0));
+        let at = 0; geos.forEach(g => { const a = g.attributes[name]; for (let i=0;i<a.count;i++){ data[at++] = a.getX(i); data[at++] = a.getY(i); if (size === 3) data[at++] = a.getZ(i); } });
+        out.setAttribute(name, new T.BufferAttribute(data, size));
+      });
+      const mesh = new T.Mesh(out, list[0].material); mesh.castShadow = list[0].castShadow; mesh.receiveShadow = true;
+      list.forEach(c => { c.parent.remove(c); });
+      root.add(mesh);
+    });
+  });
+})();
+
+/* ---------- callouts ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const markObjs = [A.sec, A.pri, A.aos, A.bp, A.nircam, A.nirspec, A.miri, A.fgs, A.tower, A.shield, A.bus, A.solar, A.hga];
+const marks = markObjs.map((obj, i) => {
+  const tag = document.createElement('div'); tag.className = 'tag';
+  const b = document.createElement('b'); b.textContent = i+1;
+  const t = document.createElement('i'); t.textContent = sections[i+1].dataset.name;
+  tag.append(b,t); $('tags').append(tag);
+  const line = document.createElementNS(NS,'line'), dot = document.createElementNS(NS,'circle'); dot.setAttribute('r','2.5');
+  $('lines').append(line, dot);
+  return {obj, tag, line, dot, alpha:-1};
+});
+const SUBS = [
+  [1,smss,SM.x-.06,SM.y,0,'Convex mirror · 0.74 m'], [1,smss,SM.x+.4,SM.y+.25,.25,'Hexapod mount'], [1,smss,3.7,MC+1.85,0,'Upper strut'], [1,smss,3.7,3.35,1.55,'Lower strut'], [1,smss,.35,2.63,2.8,'Deployment hinge'],
+  [2,primary,1.143,.66,.25,'Gold-coated beryllium'], [2,primary,-2.286,1.32,.45,'Folding wing'], [2,primary,0,0,0,'Central opening'], [2,primary,1.143,-1.98,.35,'1.32 m flat to flat'],
+  [3,aos,1.15,.38,0,'Stray-light baffle'], [3,aos,.2,.05,.1,'Tertiary mirror'], [3,aos,.32,-.12,-.08,'Fine steering mirror'],
+  [4,backplane,1.1,1.0,-1.15,'Composite truss'], [4,backplane,-HINGE,1.2,-.55,'Wing hinge'], [4,backplane,0,-3.5,-2.1,'Support fixture'], [4,backplane,.76,2.1,-.95,'Titanium fittings'],
+  [5,nircam,0,.6,-.2,'Module A'], [5,nircam,0,.6,.2,'Module B'], [5,nircam,.31,.78,.2,'Pick-off optics'],
+  [6,nirspec,.05,.78,0,'Microshutter array'], [6,nirspec,-.39,.3,0,'Silicon carbide bench'], [6,nirspec,-.2,.6,.45,'Grating wheel'],
+  [7,miri,0,.96,0,'Cold head · 7 K'], [7,miri,.6,-.4,.2,'Cryocooler line'], [7,miri,.4,.55,-.2,'Filter wheel'],
+  [8,fgs,0,.25,.39,'Fine Guidance Sensor'], [8,fgs,0,.75,.3,'NIRISS'], [8,fgs,-.4,.5,.1,'Pupil wheel'],
+  [9,tower,.24,-.6,0,'Fixed outer tube'], [9,towerInner,.18,1.0,0,'Telescoping section'], [9,towerInner,.22,1.6,.1,'Cryocooler lines'],
+  [10,layers[0],-4,fan(0,4),2.5,'Layer 5 · coldest'], [10,layers[4],4,fan(4,5),-3,'Layer 1 · faces the Sun'], [10,lower,0,-.55,5.6,'Mid-boom'], [10,flap,-.9,0,0,'Momentum flap'], [10,palF,0,.25,1.2,'Forward pallet'],
+  [11,bus.userData.floaters[0].o,0,0,0,'Reaction wheels'], [11,bus.userData.floaters[6].o,0,.34,0,'Propellant tank'], [11,bus,1.15,.85,.8,'Star tracker'], [11,bus.userData.floaters[10].o,0,.14,0,'Data recorder'], [11,bus.userData.floaters[11].o,0,.2,0,'Cryocooler compressor'], [11,bus,1.5,-.8,1.2,'Thrusters'],
+  [12,solar,-3,-.03,.4,'Five hinged panels'], [12,solar,-1.2,-.03,-.6,'Cells face the Sun'], [12,solar,0,0,.4,'Root hinge'],
+  [13,hga,0,-1.1,0,'Ka-band dish'], [13,hga,0,-.65,0,'Two-axis gimbal'], [13,hga,0,-.25,0,'Boom']
+].map(([k,obj,x,y,z,text]) => {
+  const tag = document.createElement('div'); tag.className = 'sub'; tag.textContent = text; $('tags').append(tag);
+  const line = document.createElementNS(NS,'line'), dot = document.createElementNS(NS,'circle'); dot.setAttribute('r','2');
+  $('lines').append(line, dot);
+  return {k,obj,x,y,z,tag,line,dot};
+});
+const groups = [];
+for (let k=1;k<LAST;k++) groups[k] = {set:SUBS.filter(m => m.k === k), on:false, alpha:-1};
+function fade(m, a){ m.tag.style.opacity = m.line.style.opacity = m.dot.style.opacity = a; }
+const v = new V3(), right = new V3();
+function drawSubs(end, dt){
+  const phone = W <= 760, y0 = scrollY;
+  for (let k=1;k<LAST;k++){
+    const grp = groups[k], set = grp.set;
+    let show = sheet.hidden && !deploy.playing ? clamp(focus(k)*1.8 - .8)*(1 - end) : 0;
+    if (show < .01) show = 0;
+    if (show !== grp.alpha){ grp.alpha = show; set.forEach(m => fade(m, show)); }
+    if (!show){ grp.on = false; continue; }
+    set.forEach(m => { v.set(m.x, m.y, m.z); m.obj.localToWorld(v); v.project(camera); m.px = (v.x*.5 + .5)*W; m.py = (.5 - v.y*.5)*H; });
+    if (!grp.on){
+      const half = Math.floor(set.length/2), byX = [...set].sort((a,b) => a.px - b.px);
+      grp.sides = [byX.slice(0,half), byX.slice(half)].map(side => side.sort((a,b) => a.py - b.py));
+    }
+    const cx = phone ? W/2 : W*.67, reach = Math.min(260, W*.2), gapY = phone ? 24 : 40;
+    grp.sides.forEach((side, rt) => {
+      let last = 54;
+      side.forEach((m, n) => {
+        let goal = Math.max(last + gapY, m.py);
+        if (phone) goal = Math.min(goal, cardTop[k] - y0 - 18 - (side.length - 1 - n)*gapY);
+        last = goal;
+        m.ly = grp.on ? m.ly + (goal - m.ly)*(1 - Math.exp(-dt*12)) : goal;
+        const lx = phone ? (rt ? W - m.w - 10 : 10) : (rt ? Math.min(W - m.w - 12, cx + reach) : Math.max(12, cx - reach - m.w));
+        const edge = rt ? lx : lx + m.w;
+        m.tag.style.transform = 'translate3d(' + lx + 'px,' + (m.ly - 11) + 'px,0)';
+        m.dot.setAttribute('cx', m.px); m.dot.setAttribute('cy', m.py);
+        m.line.setAttribute('x1', m.px); m.line.setAttribute('y1', m.py); m.line.setAttribute('x2', edge); m.line.setAttribute('y2', m.ly);
+      });
+    });
+    grp.on = true;
+  }
+}
+
+/* ---------- animation ---------- */
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => x*x*x*(x*(x*6 - 15) + 10);
+const mix = (a,b,p) => a + (b-a)*p;
+const step = k => ease(clamp((cur - (k - 1)) / .96));
+const focus = k => ease(clamp((1 - Math.abs(cur - k))*1.25));
+/* camera stops per section: target x, y, z, distance, elevation, azimuth */
+const stops = [
+  [.6,1.6,0, 42,.3,.95],      // assembled
+  [11.6,5.2,0, 13,.18,1.25],  // secondary
+  [3.0,4.25,0, 20,.1,1.3],    // primary
+  [2.3,4.25,0, 9,.22,.45],    // aft optics
+  [-.3,4.3,0, 17,.18,-2.3],    // backplane (from behind)
+  [-2.95,5.25,.55, 8.5,.38,-2.0],
+  [-3.85,5.2,.55, 8.5,.38,-1.75],
+  [-2.95,5.35,-.55, 8.5,.4,-2.35],
+  [-3.85,5.2,-.55, 8.5,.4,-2.6],
+  [-.9,1.4,0, 13,.12,.5],     // tower
+  [0,-2.4,0, 40,.5,.7],       // sunshield
+  [-.4,-7.8,0, 12,.08,.85],   // bus
+  [-6.8,-10.2,0, 15,.32,.45], // solar
+  [2.1,-11.4,.8, 8,-.02,1.05],// HGA
+  [1.5,-2.6,0, 76,.2,.9]      // exploded
+];
+const NC = 6;
+const slope = [...Array(NC)].map((_,c) => stops.map((s,i) => {
+  if (!i || i === stops.length-1) return 0;
+  const a = s[c] - stops[i-1][c], b = stops[i+1][c] - s[c];
+  return a*b > 0 ? 2*a*b/(a+b) : 0;
+}));
+function path(c, i, t){
+  const t2 = t*t, t3 = t2*t;
+  return (2*t3 - 3*t2 + 1)*stops[i][c] + (t3 - 2*t2 + t)*slope[c][i] + (3*t2 - 2*t3)*stops[i+1][c] + (t3 - t2)*slope[c][i+1];
+}
+
+let spin = 0, spinTo = 0, drag = null;
+addEventListener('pointerdown', e => { if (!(e.target.closest && e.target.closest('.card, #sheet, #deep, .bar'))) drag = {x:e.clientX, y:e.clientY, go:e.pointerType !== 'touch'}; });
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.go){ const dy = Math.abs(e.clientY - drag.y); if (Math.abs(dx) < 10 && dy < 10) return; if (dy >= Math.abs(dx)){ drag = null; return; } drag.go = true; }
+  spinTo -= dx*.008; drag.x = e.clientX;
+}, {passive:true});
+['pointerup','pointercancel'].forEach(n => addEventListener(n, () => drag = null));
+
+let W = 0, H = 0;
+const cardTop = [];
+function resize(){
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  if (w !== W || Math.abs(h - H) > 120){
+    W = w; H = h; renderer.setSize(W, H, false); camera.aspect = W / H; $('lines').setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  }
+  measure();
+  sections.forEach((s,k) => cardTop[k] = s.querySelector('.card').getBoundingClientRect().top + scrollY);
+  SUBS.forEach(m => m.w = m.tag.offsetWidth);
+  marks.forEach(m => { m.tag.children[1].hidden = false; m.wide = m.tag.offsetWidth; m.alpha = -1; });
+  readScroll();
+}
+addEventListener('resize', resize);
+
+function floatSet(list, amtOf){
+  list.forEach(f => {
+    const a = amtOf(f);
+    f.o.position.copy(f.home).addScaledVector(f.dir, f.lift*a);
+    if (f.t){ f.o.rotation.x = f.t*a; f.o.rotation.z = -f.t*.7*a; }
+  });
+}
+const D = {};
+let prev = performance.now(), vel = 0, tick = 0, slow = 0, frames = 0, shadowKey = '';
+const capEl = $('deploycap'); let capShown = '';
+function frame(now){
+  requestAnimationFrame(frame);
+  const raw = (now - prev)/1000, dt = Math.max(0, Math.min(.05, raw)); prev = now; tick++;
+  if (calm){ cur = target; vel = 0; }
+  else { const o = 7, x = cur - target, k = (vel + o*x)*dt, decay = Math.exp(-o*dt); vel = (vel - o*k)*decay; cur = Math.max(0, Math.min(LAST, target + (x + k)*decay)); }
+  if (inDeep && !deploy.playing) return;           // mission file covers the stage
+  spin += (spinTo - spin)*(1 - Math.exp(-dt*10));
+  if (raw < .25){ slow += raw; if (++frames === 50){
+    if (slow/frames > .021 && dpr > 1){ dpr = Math.max(1, dpr - .25); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); }
+    slow = frames = 0; } }
+  const time = calm ? 0 : now/1000;
+
+  /* deployment replay */
+  if (deploy.playing){
+    if (cur > .4){ deploy.playing = false; deploy.t = 1; }
+    else deploy.t = Math.min(1, (now - deploy.start)/17000);
+    if (deploy.t >= 1){ deploy.playing = false; setTimeout(() => { if (!deploy.playing) capEl.hidden = true; }, 1600); }
+  }
+  let cap = '';
+  STAGES.forEach(([n,a,b,c]) => { D[n] = deploy.t >= 1 ? 1 : ease(clamp((deploy.t - a)/(b - a))); if (deploy.t >= a) cap = c; });
+  if (deploy.t < 1 || !capEl.hidden){ const t = deploy.t >= 1 ? 'Day 14 · Fully deployed' : cap; if (t !== capShown){ capShown = t; const [d, rest] = t.split(' · '); capEl.innerHTML = '<b>' + d + '</b> · ' + rest; } }
+
+  const s = step, end = step(LAST);
+  /* telescope */
+  ote.position.y = -(1 - D.tower)*1.2 + s(9)*1.5;
+  smssPivot.position.set(PIV.x + s(1)*3.2 + s(2)*2.2, PIV.y + s(1)*1.0, 0);
+  smssPivot.rotation.z = (1 - D.sec)*1.25;
+  upper.visible = D.sec > .96;
+  primary.position.x = s(2)*2.2;
+  wingL.rotation.y = bwL.rotation.y = -(1 - D.wingP)*1.85;
+  wingR.rotation.y = bwR.rotation.y = (1 - D.wingS)*1.85;
+  floatSet(primary.userData.floaters, () => Math.max(focus(2), end*.4));
+  aos.position.x = s(3)*1.0; aos.rotation.x = focus(3)*.5;
+  backplane.rotation.z = 0;
+  isim.position.set(-1.9 - s(4)*2.3, 2.9 + s(4)*.7, 0);
+  isim.rotation.y = focus(5)*.2 - focus(8)*.2;
+  floatSet(isim.userData.floaters, f => Math.max(focus(f.k), end*.5));
+  towerInner.position.y = (D.tower - 1)*1.2 + s(9)*1.5;
+  /* sunshield */
+  layersG.scale.set(mix(.13,1,D.pallet), mix(.06,1,D.tension), mix(.16,1,D.boom));
+  lower.scale.z = mix(.16,1,D.boom);
+  layers.forEach((L,i) => L.position.y = -i*1.1*s(10));
+  spreaders.forEach(sp => { sp.s.scale.y = (sp.Lh + 4.4*s(10))/sp.Lh * mix(.06,1,D.tension); sp.s.visible = D.boom > .95; });
+  palF.position.set(9.6*mix(.13,1,D.pallet), -1.35 - 4.4*s(10), 0);
+  palA.position.set(-9.6*mix(.13,1,D.pallet), -1.35 - 4.4*s(10), 0);
+  lower.position.y = -4.4*s(10);
+  flap.position.x = -10.6*mix(.13,1,D.pallet);
+  flap.rotation.z = mix(-1.5, -.45, D.flap);
+  /* bus */
+  bus.position.y = -1.75 - s(10)*4.6 - s(11)*2.0;
+  bus.rotation.y = focus(11)*.4;
+  floatSet(bus.userData.floaters, () => Math.max(focus(11), end*.45));
+  bus.userData.floaters.forEach(f => { if (f.o.userData.wheel) f.o.userData.wheel.rotation.y = time*(3 + f.lift); });
+  solar.position.set(-1.6 - s(12)*2.5, -.45 - s(12)*1.5, 0);
+  solar.scale.x = mix(.18, 1, D.solar);
+  solar.rotation.z = .16 + focus(12)*.12;
+  hga.position.set(1.0 + s(13)*1.5, -.6 - s(13)*2.0, .7);
+  hga.rotation.z = (1 - D.hga)*1.4;
+  hga.userData.gim.rotation.y = Math.sin(time*.4)*.4;
+
+  /* camera */
+  const i = Math.max(0, Math.min(LAST - 1, Math.floor(cur))), f = clamp(cur - i);
+  const tx = path(0,i,f), ty = path(1,i,f), tz = path(2,i,f), el = path(4,i,f);
+  let d = path(3,i,f);
+  const asp = W / H, phone = W <= 760;
+  if (phone) d *= Math.max(1.15, .8/asp) * (1 + end*.1);
+  else if (asp < 1.35) d *= 1.35/asp;
+  if (phone) camera.setViewOffset(W, H, 0, H*(.16 + .02*end), W, H);
+  else camera.setViewOffset(W, H, -W*.17, 0, W, H);
+  const az = path(5,i,f) + spin + (deploy.playing ? Math.sin(deploy.t*Math.PI)*.6 : 0) + Math.sin(time*.3)*.05;
+  camera.position.set(tx + Math.sin(az)*Math.cos(el)*d, ty + Math.sin(el)*d, tz + Math.cos(az)*Math.cos(el)*d);
+  camera.lookAt(tx, ty, tz);
+
+  const sunAz = path(5,i,f) + spin;
+  const sk = cur.toFixed(3) + '|' + sunAz.toFixed(2) + '|' + deploy.t.toFixed(3);
+  if (sk !== shadowKey && (!small || tick % 2 === 0)){
+    shadowKey = sk;
+    key.position.set(tx + Math.sin(sunAz + .7)*50, ty + 50, tz + Math.cos(sunAz + .7)*50);
+    key.target.position.set(tx, ty, tz);
+    const sz = Math.max(14, d*.55); Object.assign(key.shadow.camera, {left:-sz, right:sz, top:sz, bottom:-sz}); key.shadow.camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  scene.updateMatrixWorld(); camera.updateMatrixWorld();
+  right.set(1,0,0).applyAxisAngle(YAX, az);
+  marks.forEach(m => {
+    const show = sheet.hidden && end > .01 ? end : 0;
+    if (show !== m.alpha){ m.alpha = show; fade(m, show); }
+    if (!show) return;
+    m.obj.getWorldPosition(v); v.project(camera);
+    const x = (v.x*.5 + .5)*W, y = (.5 - v.y*.5)*H, wide = phone ? 24 : m.wide;
+    const lx = Math.min(W - wide - 12, x + (phone ? 16 : 40)), ly = Math.max(58, y - (phone ? 10 : 22));
+    if (m.tag.children[1].hidden !== phone) m.tag.children[1].hidden = phone;
+    m.tag.style.transform = 'translate3d(' + lx + 'px,' + (ly - 12) + 'px,0)';
+    m.dot.setAttribute('cx', x); m.dot.setAttribute('cy', y);
+    m.line.setAttribute('x1', x); m.line.setAttribute('y1', y); m.line.setAttribute('x2', lx); m.line.setAttribute('y2', ly);
+  });
+  drawSubs(end, dt);
+  renderer.render(scene, camera);
+}
+STAGES.forEach(([n]) => D[n] = 1);
+resize();
+cur = target;
+renderer.shadowMap.needsUpdate = true;
+camera.position.set(0, 0, 120); camera.lookAt(0,0,0); camera.updateProjectionMatrix();
+renderer.render(scene, camera);
+prev = performance.now();
+requestAnimationFrame(frame);
+}
+})();
+</script>
+
+</body></html>
